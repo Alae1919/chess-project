@@ -128,8 +128,7 @@ docker compose -f docker-compose.prod.yml restart backend
 The containers restart by themselves after a crash or a reboot of the server. An update briefly interrupts games in
 progress: players reconnect, and unfinished games are reloaded from the database.
 
-**Roll back** a bad update: `git log` to find the last good commit, `git checkout <commit>`, and run the `up -d --build`
-line again.
+**Roll back** a bad update: see [Roll back](#roll-back).
 
 ## Automatic deploys
 
@@ -199,8 +198,14 @@ checks the live site from outside: `index.html` revalidated, bundles and version
 compressed, the API's JSON compressed by Caddy, a missing asset a 404. Without the variable the check is skipped. You
 can run it by hand against any deployment: `tools/ci/check-delivery.sh https://your-site`.
 
+That check is the deploy's smoke test: it fails the run if the site does not answer, and it needs a `200` from
+`/api/showcase` (it retries for a minute, since the engine searches once after a start), so the whole chain (Caddy, nginx,
+the backend) must work for the run to go green. A red run after a successful update means the new version is live and
+broken: see [Roll back](#roll-back).
+
 The server's checkout (`/home/ubuntu/chess-project`) must be on `main` with no local changes, or the fast-forward
-fails (and the run says so). Rolling back is still manual, as above.
+fails (and the run says so). The server can also sit on a detached commit after a rollback; the fast-forward works from
+there too.
 
 One drift repairs itself: a commit that was amended or rebased on `main` after a deploy had put it on the server.
 The run compares the commits only the server has with the tested commit; if each has a copy there (same patch, new
@@ -209,6 +214,33 @@ edit to a tracked file is never overwritten: the run fails and lists them. Then 
 origin/main..HEAD` and `git status` on the server, and `git reset --hard origin/main` once nothing there is worth
 keeping. A tested commit that is no longer on `main` (rewritten again before its deploy ran) still fails, because
 there is nothing to move the server to; re-run the deploy for the current `main`.
+
+## Roll back
+
+A deploy that goes red, or an alert that starts right after one ([runbook](ops/runbook.md)), means the new version is
+live and bad. Two ways back, the first one preferred.
+
+**1. Revert on `main` (nothing to do on the server).** The automatic deploy only moves forward, so go back by moving
+forward: `git revert <bad-commit>` (a merge needs `-m 1`), push it, and CI and the deploy ship the old behaviour as a new
+commit. The history says what happened and the server never leaves `main`. It takes as long as a normal deploy.
+
+**2. Emergency: put the server on the last good commit now** (Session Manager):
+
+```bash
+cd ~/chess-project
+git log --oneline -10                      # find the last good commit
+git checkout --detach <good-commit>
+docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 300
+tools/ci/check-delivery.sh https://<your-site>
+```
+
+The server now sits on a detached commit, and the next deploy fast-forwards it to whatever CI tested. That includes the
+bad commit if it is still on `main`, so revert or fix it on `main` (way 1) before the next push.
+
+**Database migrations do not roll back.** Flyway only moves forward (`V9__...` and later). Rolling the code back after a
+migration ran leaves the old code on the new schema. That works for an added index or an added column the old code
+ignores; it does not for a dropped or renamed column. For a migration like that, fix forward, or restore a
+[backup](#backups) (which loses what happened since the dump).
 
 ## Backups
 

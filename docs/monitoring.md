@@ -82,10 +82,30 @@ To follow one slow request: find it in nginx's log, then search the backend's lo
 6. Check it: `docker compose -f docker-compose.prod.yml logs alloy` shows no errors, and in Grafana **Explore**,
    `up{job=~".*backend.*"}` is 1 and `{container="chess_backend"}` shows log lines.
 7. **Dashboards → New → Import**: upload `monitoring/dashboards/latency.json` and pick the stack's Prometheus data source.
-8. **Alerts & IRM → Alert rules → Import**: import `monitoring/alerts.yml` (Prometheus rule format), then set a contact
-   point (email is enough) under **Alerting → Contact points**.
-9. **Testing & synthetics → Synthetics**: add HTTP checks on `https://your-site/` and `https://your-site/api/showcase`
-   from two or three locations, every few minutes. These tell you the site is down even when Alloy is too.
+8. **Alert rules.** Grafana Cloud's UI has no import for a Prometheus rule file, so load `monitoring/alerts.yml` into the
+   stack's Prometheus ruler with [`mimirtool`](https://github.com/grafana/mimir/releases):
+   1. **Cloud access policies**: a second policy with the `rules:write` and `rules:read` scopes (the Alloy token only
+      writes metrics and logs), and a token for it.
+   2. Run it with the stack's bare host, the same user number as the metrics, and that token:
+      ```powershell
+      mimirtool rules load monitoring/alerts.yml --address=https://prometheus-prod-NN-prod-REGION.grafana.net --id=<user number> --key=$env:MIMIR_API_KEY
+      ```
+      The address is **not** the push URL Alloy uses: `mimirtool` adds its own path, and `/api/prom/push` in the
+      address gives "requested resource not found". Loading again replaces the groups, so edit the file and reload.
+   3. `mimirtool rules list` with the same settings shows the groups; **Alerting → Alert rules** shows the rules
+      under the Prometheus data source. `mimirtool rules check monitoring/alerts.yml` validates the file offline.
+   4. **Alerting → Contact points**: add an email contact point **on the Alertmanager that receives the rules** (the
+      selector at the top of the page; contact points belong to one Alertmanager each), and point that Alertmanager's
+      default **Notification policy** at it. Press **Test** on the contact point.
+   5. A rule that is **paused** is not evaluated and never fires. Look for the pause icon if one stays silent.
+9. **Testing & synthetics → Synthetics → Checks → Add new check** (API Endpoint, HTTP): `https://your-site/` and
+   `https://your-site/api/showcase`, from three locations (one near the server, one or two far), every 5 minutes (the free
+   tier allows about 100k executions a month and each location counts). The second one goes through the backend. These
+   tell you the site is down even when Alloy is too. A check only turns red on a dashboard until you enable its
+   **Alerting** tab (the provisioned `ProbeFailedExecutionsTooHigh` rule) and make sure that alert reaches your contact point.
+
+What to do when an alert fires is in the [runbook](ops/runbook.md); to see that they do fire, break the production stack
+on purpose, one component at a time, and time the alert (the game-day drills in the [journal](ops/journal.md)).
 
 Alloy reads the containers' logs through the Docker socket (read-only) and the host's `/proc`, `/sys` and `/` (read-only),
 and uses at most 160 MB of memory. Without `COMPOSE_PROFILES=monitoring` it does not run, and nothing else changes.

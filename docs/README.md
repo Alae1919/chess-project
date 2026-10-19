@@ -9,6 +9,8 @@
 | [development.md](development.md) | Set up a development machine, run the tests, change the configuration, fix common snags |
 | [DEPLOY.md](DEPLOY.md) | Put the app on an AWS server with HTTPS, automatic deploys and backups |
 | [monitoring.md](monitoring.md) | See how fast the app is for players and the server, and get alerted when it slows down |
+| [ops/runbook.md](ops/runbook.md) | Know what to check first when an alert fires or the site is down |
+| [ops/journal.md](ops/journal.md) | See what the game-day drills measured: time to alert, time to recover |
 | [performance.md](performance.md) | Read the latency targets and the measured numbers, before and after each change |
 | [../training/README.md](../training/README.md) | Retrain the engine's evaluation network |
 | [../frontend/README.md](../frontend/README.md) | Work on the web app |

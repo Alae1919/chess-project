@@ -1,6 +1,7 @@
-# Alert rules, in Prometheus rule-file format. Grafana Cloud imports this file
-# (Alerts & IRM → Alert rules → Import to Grafana-managed rules, or mimirtool rules load).
-# The thresholds follow the targets in docs/performance.md. See docs/monitoring.md.
+# Alert rules, in Prometheus rule-file format. Grafana Cloud's UI has no import for them: load the file into the
+# stack's Prometheus ruler with mimirtool (docs/monitoring.md, step 8). Loading it again replaces the groups.
+# The thresholds follow the targets in docs/performance.md. Every rule's runbook_url points at its section in
+# docs/ops/runbook.md: the section is named after the alert.
 groups:
   - name: rexchess-latency
     rules:
@@ -13,6 +14,7 @@ groups:
         annotations:
           summary: "Moves take more than 300 ms at p95 on the server"
           description: "Check chess_move_persist (the database), Hikari pending connections, and host CPU steal."
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#moveslow"
 
       - alert: AiReplySlow
         # levels 1-5 search a fixed number of nodes: they should not take long, whatever the box
@@ -23,6 +25,7 @@ groups:
         annotations:
           summary: "AI searches for levels 1-5 take more than 500 ms at p95"
           description: "Usually CPU: several level-6 games at once, or the t3 instance out of CPU credits (node_cpu steal)."
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#aireplyslow"
 
       - alert: LcpSlow
         expr: |
@@ -31,6 +34,7 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "Largest Contentful Paint is over 2.5 s for a quarter of page views"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#lcpslow"
 
       - alert: CspViolations
         # the browser refused something the page asked for: a feature broken in production only (ng serve sends no
@@ -42,6 +46,7 @@ groups:
         annotations:
           summary: "Browsers refused something under the Content-Security-Policy in the last hour"
           description: "The dashboard's 'Refused by the CSP' panel names the rule; compare frontend/nginx-snippets/security-headers.conf with what the page loads."
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#cspviolations"
 
       - alert: ServerErrors
         expr: |
@@ -51,6 +56,7 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "More than 1% of API requests fail with a 5xx"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#servererrors"
 
       - alert: DatabasePoolWaiting
         expr: max(hikaricp_connections_pending) > 0
@@ -58,6 +64,38 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "Requests are queueing for a database connection"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#databasepoolwaiting"
+
+  - name: rexchess-availability
+    rules:
+      - alert: BackendDown
+        # Alloy is running and its scrape of the backend fails: the container is stopped, restarting or unhealthy.
+        # Players see the page but cannot log in or play. 2 minutes: a deploy restarts it in well under that
+        expr: up{job=~".*backend.*"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "The backend does not answer its metrics scrape"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#backenddown"
+
+      - alert: PostgresDown
+        # the exporter answers, and says it cannot reach the database (pg_up is its own check, not the scrape's)
+        expr: pg_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "The database does not accept connections"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#postgresdown"
+
+      - alert: MetricsMissing
+        # not "the backend is down" (BackendDown says that, with the series still there as 0): there is no series
+        # at all, so Alloy has stopped reporting, or the host is gone. Nothing else in this file can fire meanwhile
+        expr: absent(up{job=~".*backend.*"})
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "No metrics at all from the server for 10 minutes"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#metricsmissing"
 
   - name: rexchess-host
     rules:
@@ -67,6 +105,7 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "The server has less than 10% of its memory free"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#hostmemorylow"
 
       - alert: HostCpuStolen
         # a t3 instance out of CPU credits is throttled: everything slows down, the AI first
@@ -75,6 +114,7 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "More than 20% of CPU time is stolen: the instance is probably out of CPU credits"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#hostcpustolen"
 
       - alert: DiskFilling
         expr: |
@@ -83,11 +123,4 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "The server's disk is more than 85% full"
-
-      - alert: MetricsMissing
-        # Alloy stopped, or the backend is down: either way nothing above can fire
-        expr: absent(up{job=~".*backend.*"} == 1)
-        for: 10m
-        labels: { severity: critical }
-        annotations:
-          summary: "No metrics from the backend for 10 minutes"
+          runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#diskfilling"
