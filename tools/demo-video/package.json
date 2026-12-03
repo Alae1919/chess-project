@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Records the REXCHESS demo video by driving the running app with Playwright",
   "scripts": {
-    "record": "node record.mjs"
+    "record": "node record.mjs",
+    "record:portfolio": "node portfolio.mjs"
   },
   "devDependencies": {
     "ffmpeg-static": "^5.2.0",
