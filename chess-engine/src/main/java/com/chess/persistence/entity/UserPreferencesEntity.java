@@ -30,7 +30,7 @@ public class UserPreferencesEntity {
 
     /** "2d" or "3d" — which board the game page draws. */
     @Column(name = "board_mode", nullable = false, length = 2)
-    private String boardMode = "3d";
+    private String boardMode = "2d";
 
     @Column(name = "board_style_3d", nullable = false, length = 20)
     private String boardStyle3d = "marble-gold";
