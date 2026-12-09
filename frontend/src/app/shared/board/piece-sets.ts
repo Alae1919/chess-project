@@ -15,7 +15,7 @@ export const PIECE_SETS: ReadonlyArray<PieceSetOption> = [
   { id: 'contour', label: 'Contour', hint: 'Silhouettes noires et pièces blanches cernées' },
 ];
 
-export const DEFAULT_PIECE_SET: PieceSet = 'glyph';
+export const DEFAULT_PIECE_SET: PieceSet = 'classic';
 
 export const isPieceSet = (v: unknown): v is PieceSet => PIECE_SETS.some((s) => s.id === v);
 

@@ -26,7 +26,7 @@ export const STYLES_2D: ReadonlyArray<StyleOption<Style2D>> = [
   { id: 'slate-blue', label: 'Ardoise bleue', swatch: ['#c9d4df', '#5b738b', '#8fb0d0'] },
 ];
 
-export const DEFAULT_MODE: BoardMode = '3d';
+export const DEFAULT_MODE: BoardMode = '2d';
 export const DEFAULT_STYLE_3D: Style3D = 'marble-gold';
 export const DEFAULT_STYLE_2D: Style2D = 'classic-wood';
 
