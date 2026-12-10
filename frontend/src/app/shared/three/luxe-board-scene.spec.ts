@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Style3D } from '../../core/models';
 import { LOOKS_3D } from './board-looks';
-import { forgetDeskModels } from './desk-props';
+import { DESK_PROPS, forgetDeskModels } from './desk-props';
 import { initialSquares, isWebGLAvailable, LuxeBoardScene } from './luxe-board-scene';
 import { disposeLuxeMaterials, makeLuxeMaterials } from './luxe-pieces';
 import { DESK_PROP_URLS } from './scene-assets';
@@ -253,14 +253,17 @@ describe('LuxeBoardScene', () => {
   });
 
   describe('bringing in the desk', () => {
-    // the room's props (lamp, books, bookcases...) come from a fake loader the spec holds back; the desk itself
-    // arrives at once. The models are cached for the page's life: start and end with an empty cache, so that these
+    // what stands on the desk (lamp, books, mug, plant) comes from a fake loader the spec holds back; the desk and the
+    // room behind it (bookcases, the opponent) arrive at once. The models are cached for the page's life: start and end with an empty cache, so that these
     // fakes reach no other spec
     beforeEach(forgetDeskModels);
     afterEach(forgetDeskModels);
 
     interface Held { geometry: THREE.BufferGeometry; release: () => void }
     let held: Held[];
+    /** The desk and the room behind it: they come in with the board (see loadDesk) */
+    const roomProps = DESK_PROPS.filter((p) => p.hangs || p.set);
+    const withBoard = new Set<string>(roomProps.map((p) => p.url));
 
     const fakeModel = (): THREE.Group => {
       const group = new THREE.Group();
@@ -276,7 +279,7 @@ describe('LuxeBoardScene', () => {
         // the chess pieces load through GLTFLoader too: theirs are the real files, and nothing holds them back
         if (!props.has(url)) return real.call(this, url);
         const scene = fakeModel();
-        if (url === DESK_PROP_URLS.desk) return Promise.resolve({ scene } as any);
+        if (withBoard.has(url)) return Promise.resolve({ scene } as any);
         return new Promise((resolve) => {
           const geometry = ((scene.children[0] as THREE.Mesh).geometry);
           held.push({ geometry, release: () => resolve({ scene } as any) });
@@ -304,14 +307,14 @@ describe('LuxeBoardScene', () => {
     };
     const propsOf = (scene: LuxeBoardScene) => (scene as unknown as { deskProps: THREE.Object3D[] }).deskProps;
 
-    it('draws the desk without waiting for the room\'s props, which come in once their shaders are ready', async () => {
+    it('draws the desk and the room without waiting for what stands on the desk, which comes in once its shaders are ready', async () => {
       needsWebGL();
       let ready = false;
       const scene = deskWith(() => (ready = true));
-      expect(await until(() => ready)).withContext('the desk is ready while the props are still on their way').toBeTrue();
-      expect(held.length).withContext('the room\'s props were asked for').toBeGreaterThan(0);
+      expect(await until(() => ready)).withContext('the desk is ready while the desk\'s props are still on their way').toBeTrue();
+      expect(held.length).withContext('the desk\'s props were asked for').toBeGreaterThan(0);
       const deskOnly = propsOf(scene).length;
-      expect(deskOnly).withContext('only the desk is placed').toBe(1);
+      expect(deskOnly).withContext('only the desk and the room are placed').toBe(roomProps.length);
 
       held.forEach((h) => h.release());
       expect(await until(() => propsOf(scene).length > deskOnly)).withContext('the props are placed').toBeTrue();

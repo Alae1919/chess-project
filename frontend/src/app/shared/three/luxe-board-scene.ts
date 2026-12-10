@@ -48,8 +48,6 @@ const PIXEL_RATIO_STEP = 0.25;
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 /** The desk model's top lies this far under the wood laid on it (units), so that the two do not fight over the same pixels */
 const DESK_TOP_GAP = 0.012;
-/** How much the room behind the desk is blurred, as the background of a photograph is (0..1) */
-const DESK_BLUR = 0.025;
 const BASE_PITCH = -0.24;
 /** What the camera looks at in the tilted 3D view. */
 const PERSP_TARGET = new THREE.Vector3(0, -0.3, 0.3);
@@ -794,18 +792,20 @@ export class LuxeBoardScene {
   }
 
   /**
-   * Bring in the room behind the desk, the wood of its top and the desk itself, then let the scene be drawn. The other
-   * props (lamp, books, bookcases, the opponent...) follow: placed hidden, their shaders compiled, then shown. Their
-   * programs were half of the wait before the first frame.
+   * Bring in the room's light, the wood of the desk top, the desk itself and the room behind it (bookcases, the
+   * opponent), then let the scene be drawn. What stands on the desk (lamp, books, mug, plant) follows: placed hidden,
+   * its shaders compiled, then shown.
    */
   private async loadDesk(): Promise<void> {
     const start = performance.now();
     const cold = desksLoaded++ === 0;
-    // the desk model carries the top the wood is laid on: the board needs it; the rest of the room can follow
-    const later = loadDeskProps(DESK_PROPS.filter((p) => !p.hangs));
+    // The desk model carries the top the wood is laid on, and the room behind it (bookcases, the opponent) is the
+    // backdrop: they come in with the board, so the first frame shows the whole room. What stands on the desk follows.
+    const withBoard = (p: (typeof DESK_PROPS)[number]): boolean => !!p.hangs || !!p.set;
+    const later = loadDeskProps(DESK_PROPS.filter((p) => !withBoard(p)));
     // only the woods the board wears now: the other looks' photographs come in afterwards, before anyone switches
     const [room, wood, props] = await Promise.all([
-      loadRoomLight(), loadPicture(DESK_WOOD_URL), loadDeskProps(DESK_PROPS.filter((p) => p.hangs)),
+      loadRoomLight(), loadPicture(DESK_WOOD_URL), loadDeskProps(DESK_PROPS.filter(withBoard)),
       hasPhotoWoods(this.look) ? loadPhotoWoods(this.look) : Promise.resolve(false),
     ]);
     // each step shows in DevTools' Performance panel (Timings), and in performance.getEntriesByType('measure')
@@ -832,10 +832,9 @@ export class LuxeBoardScene {
     if (room) {
       this.roomTarget = roomLight(this.renderer, room);
       const env = this.roomTarget.texture;
-      // the room's light is also the room behind the desk, blurred: three would otherwise make the same light from
-      // the panorama again for the background
-      this.scene.background = env;
-      this.scene.backgroundBlurriness = DESK_BLUR;
+      // The panorama only lights the scene (and is mirrored in the varnish). It is not drawn behind the desk any more:
+      // a photograph there showed before the room's own models and stayed flat when the camera turned. The bookcases
+      // and the opponent are the room now, against the dark of the study.
       this.envTexture.dispose();
       this.envTexture = env;
       this.scene.environment = env;
