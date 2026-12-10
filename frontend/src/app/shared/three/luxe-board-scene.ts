@@ -34,6 +34,15 @@ const DESK_WAIT_MS = 4000;
 const IDLE_REDRAW_MS = 1000;
 /** How long the room's props take to fade in, once they are ready (see revealProps()) */
 const PROP_FADE_MS = 400;
+/**
+ * Adaptive resolution: while the scene is moving, frames that take longer than this (the median, in ms) lower the canvas's
+ * pixel ratio one step, down to 1. A full-screen canvas at 1.5 is 2.25 times the pixels of one at 1: on a laptop's
+ * integrated graphics that is the difference between a smooth orbit and a stutter.
+ */
+const SLOW_FRAME_MS = 22;
+/** How many moving frames the median is taken over before deciding (and again after each step) */
+const SLOW_FRAME_SAMPLES = 40;
+const PIXEL_RATIO_STEP = 0.25;
 
 /** The next animation frame (none while the page is hidden: the wait lasts until it is shown) */
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -272,6 +281,9 @@ export class LuxeBoardScene {
   /** While the room's props are being brought in (see revealProps()): puts their own materials back, at once */
   private unfade: (() => void) | null = null;
   private lastDraw = 0;
+  /** Adaptive resolution (see SLOW_FRAME_MS): the pixel ratio in use, and the moving frames measured since the last step */
+  private pixelRatio = 1;
+  private slowFrames: number[] = [];
   /** One pawn per look, never drawn: their materials keep every look's shader programs alive (see keepLooksWarm) */
   private warm: { group: THREE.Group; mats: LuxeMaterials[] } | null = null;
 
@@ -314,10 +326,16 @@ export class LuxeBoardScene {
     const height = Math.max(canvas.clientHeight, 200);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     // 1.5, not 2: on a full-screen canvas a ratio of 2 is nearly twice the pixels, for a difference few eyes see
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.pixelRatio = Math.min(window.devicePixelRatio, 1.5);
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(width, height, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The shadows are drawn again only when something that casts one has moved (see frame()). By default three redraws
+    // them every frame: the whole scene a second time, half a million triangles of pieces and props, even when only the
+    // camera turns around a board at rest, which changes no shadow.
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.desk = opts.environment === 'desk';
     this.study = opts.environment === 'study' || this.desk;
@@ -923,6 +941,7 @@ export class LuxeBoardScene {
     objects.forEach((o) => { o.scale.setScalar(1e-4); o.visible = true; });
     for (const fade of [false, true]) {
       wear(fade);
+      this.renderer.shadowMap.needsUpdate = true;
       this.renderer.render(this.scene, this.camera);
       if (cutShort()) return;
       await nextFrame();
@@ -1330,6 +1349,7 @@ export class LuxeBoardScene {
     if (!warm || this.disposed) return;
     warm.visible = true;
     warm.scale.setScalar(1e-4);
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
     warm.visible = false;
   }
@@ -1791,6 +1811,24 @@ export class LuxeBoardScene {
 
   /* ── render loop ────────────────────────────────────────────────────────── */
 
+  /**
+   * Lower the pixel ratio a step when the frames of a moving scene come too slowly (see SLOW_FRAME_MS). `ms` is the
+   * time since the last frame drawn. Only ever down: going back up would bring the stutter back, and the scene is
+   * rebuilt with each game anyway.
+   */
+  private adaptResolution(ms: number): void {
+    if (this.pixelRatio <= 1 || ms > 250) return; // already at 1, or a pause (hidden tab, first move after a rest)
+    this.slowFrames.push(ms);
+    if (this.slowFrames.length < SLOW_FRAME_SAMPLES) return;
+    // the median, not the mean: a few long frames (a texture uploading, a shader finishing) are not a slow scene
+    const median = this.slowFrames.sort((a, b) => a - b)[this.slowFrames.length >> 1];
+    this.slowFrames = [];
+    if (median <= SLOW_FRAME_MS) return;
+    this.pixelRatio = Math.max(1, this.pixelRatio - PIXEL_RATIO_STEP);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(this.viewW, this.viewH, false);
+  }
+
   private frame = (): void => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.frame);
@@ -1800,6 +1838,7 @@ export class LuxeBoardScene {
     this.lastFrameAt = now;
     if (!this.visible || document.hidden || this.compiling || !this.deskReady) return;
 
+    const introRunning = this.intro; // its last frame still moves the board, though it ends the intro
     if (this.intro) {
       this.introT = Math.min(this.introT + 0.014 * frames, 1);
       const e = 1 - Math.pow(1 - this.introT, 3);
@@ -1837,6 +1876,8 @@ export class LuxeBoardScene {
     this.boardGroup.rotation.y = this.yaw;
     if (this.desk) for (const l of this.labels) l.rotation.y = -this.yaw;
 
+    // read before the loop: a tween that ends this frame has still moved its piece, to its final square
+    const tweening = this.tweens.length > 0;
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i];
       const elapsed = now - tw.start - tw.delay;
@@ -1863,8 +1904,13 @@ export class LuxeBoardScene {
     // Draw only when something changed or is still moving: a board at rest is the same picture each frame, and
     // drawing it anyway kept the graphics card busy (soft shadows, glossy squares, the blurred panels over the
     // canvas) for as long as the page was open. Once a second regardless, should some change not have said so.
-    const animating = this.intro || this.tweens.length > 0 || moved || settling || easing;
+    const animating = introRunning || tweening || moved || settling || easing;
     if (!animating && !this.dirty && now - this.lastDraw < IDLE_REDRAW_MS) return;
+    // only the camera moved (an orbit, a zoom, the slide to the top view): the shadows on the board are the same.
+    // Anything else (a piece moving or carried, the board turning, a new look, the props coming in) draws them again.
+    const casterMoved = introRunning || tweening || settling || easing || this.dirty;
+    if (casterMoved) this.renderer.shadowMap.needsUpdate = true;
+    if (animating && this.firstFrameDrawn && !this.intro) this.adaptResolution(now - this.lastDraw);
     this.dirty = false;
     this.lastDraw = now;
     this.renderer.render(this.scene, this.camera);
