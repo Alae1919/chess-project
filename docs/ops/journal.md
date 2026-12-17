@@ -3,6 +3,23 @@
 A log of what was done and measured, newest first. Numbers come from the real server, written down when they were
 measured.
 
+## Phase 4: alert rules as code
+
+The game day found that the rules running in Grafana Cloud were not the ones in `monitoring/alerts.yml` (some had been made
+by hand). Now the file is what runs, and it is tested before it gets there:
+
+- **Unit tests** (`monitoring/alerts.test.yml`, `promtool test rules`): ten scenarios, starting with the three drills the rules can see (backend, database, Alloy). Each says which
+  alert fires and when, and which must stay silent (`BackendDown` when Alloy stops, `MetricsMissing` when the backend
+  stops, `DatabasePoolWaiting` while `PostgresDown` fires). Checked to fail when a rule goes back to its old form.
+- **CI** (job *Alert rules*): `promtool check rules`, the tests, and `mimirtool rules check`, on every push and pull request.
+- **Deploy** (job *Sync alert rules to Grafana Cloud*): `mimirtool rules sync --namespaces=alerts` after each deploy, with
+  the token in the `GRAFANA_RULER_*` secrets of the `production` environment. Only the namespace `alerts` is touched.
+- Two decisions from the postmortem, taken: `MetricsMissing` waits 5 minutes instead of 10 (about 10 minutes blind after
+  Alloy stops instead of 16), and `DatabasePoolWaiting` stays silent while `PostgresDown` fires (one failure, one email).
+
+Status (2026-12-17): written and tested in CI. To finish on the Grafana side: the secrets, a first sync, deleting the
+copies made by hand, and the drills still open in the postmortem (home check, runbook link in an email).
+
 ## Phase 3: game-day drills
 
 Break one component of the production stack on purpose (backend, nginx, database, Alloy) and write down what fired, when,
