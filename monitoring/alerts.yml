@@ -1,5 +1,7 @@
-# Alert rules, in Prometheus rule-file format. Grafana Cloud's UI has no import for them: load the file into the
-# stack's Prometheus ruler with mimirtool (docs/monitoring.md, step 8). Loading it again replaces the groups.
+# Alert rules, in Prometheus rule-file format. This file is what runs: after each deploy, the Deploy workflow syncs it
+# into the Grafana Cloud stack's Prometheus ruler with mimirtool, under the namespace "alerts" (the file's name), so a
+# rule changed or made by hand in Grafana is put back as written here (docs/monitoring.md, step 8).
+# CI checks the file and runs the tests in alerts.test.yml: change a rule, change its test.
 # The thresholds follow the targets in docs/performance.md. Every rule's runbook_url points at its section in
 # docs/ops/runbook.md: the section is named after the alert.
 groups:
@@ -59,7 +61,10 @@ groups:
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#servererrors"
 
       - alert: DatabasePoolWaiting
-        expr: max(hikaricp_connections_pending) > 0
+        # silent while PostgresDown says why: a dead database makes every request wait, and one failure
+        # sent two emails in the 2026-10-19 drill
+        expr: |
+          max(hikaricp_connections_pending) > 0 unless on() (max(pg_up) == 0)
         for: 5m
         labels: { severity: warning }
         annotations:
@@ -89,12 +94,14 @@ groups:
 
       - alert: MetricsMissing
         # not "the backend is down" (BackendDown says that, with the series still there as 0): there is no series
-        # at all, so Alloy has stopped reporting, or the host is gone. Nothing else in this file can fire meanwhile
+        # at all, so Alloy has stopped reporting, or the host is gone. Nothing else in this file can fire meanwhile.
+        # The series takes up to 5 minutes to go stale before absent() sees it, so about 10 minutes blind in all
+        # (16 with the 10 minutes it had before the 2026-10-19 drill)
         expr: absent(up{job=~".*backend.*"})
-        for: 10m
+        for: 5m
         labels: { severity: critical }
         annotations:
-          summary: "No metrics at all from the server for 10 minutes"
+          summary: "No metrics at all from the server for 5 minutes"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#metricsmissing"
 
   - name: rexchess-host
