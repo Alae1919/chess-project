@@ -80,7 +80,7 @@ To follow one slow request: find it in nginx's log, then search the backend's lo
 5. Start it: `docker compose -f docker-compose.prod.yml up -d`. With `COMPOSE_PROFILES` set, the automatic deploys
    start it too.
 6. Check it: `docker compose -f docker-compose.prod.yml logs alloy` shows no errors, and in Grafana **Explore**,
-   `up{job=~".*backend.*"}` is 1 and `{container="chess_backend"}` shows log lines.
+   `up{app="rexchess", job=~".*backend.*"}` is 1 and `{app="rexchess", container="chess_backend"}` shows log lines.
 7. **Dashboards → New → Import**: upload `monitoring/dashboards/latency.json` and pick the stack's Prometheus data source.
 8. **Alert rules.** Grafana Cloud's UI has no import for a Prometheus rule file, so load `monitoring/alerts.yml` into the
    stack's Prometheus ruler with [`mimirtool`](https://github.com/grafana/mimir/releases):

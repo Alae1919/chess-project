@@ -77,7 +77,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.75, sum by (le,name,route) (rate(rum_vital_milliseconds_bucket{name=~\"LCP|TTFB|FCP\"}[1h])))",
+          "expr": "histogram_quantile(0.75, sum by (le,name,route) (rate(rum_vital_milliseconds_bucket{app=\"rexchess\", name=~\"LCP|TTFB|FCP\"}[1h])))",
           "legendFormat": "{{name}} {{route}}"
         }
       ]
@@ -123,7 +123,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.75, sum by (le,device) (rate(rum_vital_milliseconds_bucket{name=\"INP\"}[1h])))",
+          "expr": "histogram_quantile(0.75, sum by (le,device) (rate(rum_vital_milliseconds_bucket{app=\"rexchess\", name=\"INP\"}[1h])))",
           "legendFormat": "INP {{device}} (ms)"
         },
         {
@@ -132,7 +132,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "histogram_quantile(0.75, sum by (le,device) (rate(rum_cls_bucket[1h])))",
+          "expr": "histogram_quantile(0.75, sum by (le,device) (rate(rum_cls_bucket{app=\"rexchess\"}[1h])))",
           "legendFormat": "CLS {{device}}"
         }
       ]
@@ -178,7 +178,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le,name) (rate(rum_timing_milliseconds_bucket{name=~\"move.roundtrip|ai.reply\"}[15m])))",
+          "expr": "histogram_quantile(0.5, sum by (le,name) (rate(rum_timing_milliseconds_bucket{app=\"rexchess\", name=~\"move.roundtrip|ai.reply\"}[15m])))",
           "legendFormat": "p50 {{name}}"
         },
         {
@@ -187,7 +187,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le,name) (rate(rum_timing_milliseconds_bucket{name=~\"move.roundtrip|ai.reply\"}[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le,name) (rate(rum_timing_milliseconds_bucket{app=\"rexchess\", name=~\"move.roundtrip|ai.reply\"}[15m])))",
           "legendFormat": "p95 {{name}}"
         }
       ]
@@ -233,7 +233,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le,name) (rate(rum_timing_milliseconds_bucket{name=~\"legal.select|game.start\"}[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le,name) (rate(rum_timing_milliseconds_bucket{app=\"rexchess\", name=~\"legal.select|game.start\"}[15m])))",
           "legendFormat": "{{name}}"
         }
       ]
@@ -279,7 +279,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.75, sum by (le,name,variant) (rate(rum_timing_milliseconds_bucket{name=~\"game.firstFrame|desk.assets\"}[1h])))",
+          "expr": "histogram_quantile(0.75, sum by (le,name,variant) (rate(rum_timing_milliseconds_bucket{app=\"rexchess\", name=~\"game.firstFrame|desk.assets\"}[1h])))",
           "legendFormat": "{{name}} {{variant}}"
         }
       ]
@@ -325,7 +325,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le,variant) (rate(rum_timing_milliseconds_bucket{name=\"ws.reconnect\"}[1h])))",
+          "expr": "histogram_quantile(0.95, sum by (le,variant) (rate(rum_timing_milliseconds_bucket{app=\"rexchess\", name=\"ws.reconnect\"}[1h])))",
           "legendFormat": "p95 down time {{variant}}"
         },
         {
@@ -334,7 +334,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum by (variant) (increase(rum_timing_milliseconds_count{name=\"ws.reconnect\"}[1h]))",
+          "expr": "sum by (variant) (increase(rum_timing_milliseconds_count{app=\"rexchess\", name=\"ws.reconnect\"}[1h]))",
           "legendFormat": "reconnects/h {{variant}}"
         }
       ]
@@ -380,7 +380,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum by (variant) (increase(rum_timing_milliseconds_count{name=\"csp.violation\"}[1h]))",
+          "expr": "sum by (variant) (increase(rum_timing_milliseconds_count{app=\"rexchess\", name=\"csp.violation\"}[1h]))",
           "legendFormat": "{{variant}}"
         }
       ]
@@ -438,7 +438,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le,method,uri) (rate(http_server_requests_seconds_bucket{uri=~\"/api/.*\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le,method,uri) (rate(http_server_requests_seconds_bucket{app=\"rexchess\", uri=~\"/api/.*\"}[5m])))",
           "legendFormat": "{{method}} {{uri}}"
         }
       ]
@@ -484,7 +484,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum by (status) (rate(http_server_requests_seconds_count{uri=~\"/api/.*\"}[5m]))",
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{app=\"rexchess\", uri=~\"/api/.*\"}[5m]))",
           "legendFormat": "{{status}}"
         }
       ]
@@ -530,7 +530,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le,level) (rate(chess_ai_search_seconds_bucket{source=\"search\"}[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le,level) (rate(chess_ai_search_seconds_bucket{app=\"rexchess\", source=\"search\"}[15m])))",
           "legendFormat": "level {{level}}"
         },
         {
@@ -539,7 +539,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum(chess_ai_searches_active)",
+          "expr": "sum(chess_ai_searches_active{app=\"rexchess\"})",
           "legendFormat": "searches running"
         }
       ]
@@ -585,7 +585,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(chess_move_persist_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(chess_move_persist_seconds_bucket{app=\"rexchess\"}[5m])))",
           "legendFormat": "save a move"
         },
         {
@@ -594,7 +594,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(chess_ws_broadcast_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(chess_ws_broadcast_seconds_bucket{app=\"rexchess\"}[5m])))",
           "legendFormat": "broadcast"
         },
         {
@@ -603,7 +603,7 @@
             "uid": "${datasource}"
           },
           "refId": "C",
-          "expr": "histogram_quantile(0.95, sum by (le,outcome) (rate(chess_analysis_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le,outcome) (rate(chess_analysis_seconds_bucket{app=\"rexchess\"}[15m])))",
           "legendFormat": "analysis {{outcome}}"
         }
       ]
@@ -649,7 +649,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le,socket) (rate(chess_ws_rtt_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.5, sum by (le,socket) (rate(chess_ws_rtt_seconds_bucket{app=\"rexchess\"}[15m])))",
           "legendFormat": "p50 {{socket}}"
         },
         {
@@ -658,7 +658,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le,socket) (rate(chess_ws_rtt_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le,socket) (rate(chess_ws_rtt_seconds_bucket{app=\"rexchess\"}[15m])))",
           "legendFormat": "p95 {{socket}}"
         },
         {
@@ -667,7 +667,7 @@
             "uid": "${datasource}"
           },
           "refId": "C",
-          "expr": "sum by (socket) (chess_ws_open)",
+          "expr": "sum by (socket) (chess_ws_open{app=\"rexchess\"})",
           "legendFormat": "open {{socket}}"
         }
       ]
@@ -713,7 +713,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "max(hikaricp_connections_active)",
+          "expr": "max(hikaricp_connections_active{app=\"rexchess\"})",
           "legendFormat": "active"
         },
         {
@@ -722,7 +722,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "max(hikaricp_connections_pending)",
+          "expr": "max(hikaricp_connections_pending{app=\"rexchess\"})",
           "legendFormat": "waiting"
         },
         {
@@ -731,7 +731,7 @@
             "uid": "${datasource}"
           },
           "refId": "C",
-          "expr": "max(hikaricp_connections_max)",
+          "expr": "max(hikaricp_connections_max{app=\"rexchess\"})",
           "legendFormat": "max"
         }
       ]
@@ -777,7 +777,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "max(chess_games_live)",
+          "expr": "max(chess_games_live{app=\"rexchess\"})",
           "legendFormat": "live sessions"
         }
       ]
@@ -835,7 +835,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))",
+          "expr": "1 - avg(rate(node_cpu_seconds_total{app=\"rexchess\", mode=\"idle\"}[5m]))",
           "legendFormat": "used"
         },
         {
@@ -844,7 +844,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "avg(rate(node_cpu_seconds_total{mode=\"steal\"}[5m]))",
+          "expr": "avg(rate(node_cpu_seconds_total{app=\"rexchess\", mode=\"steal\"}[5m]))",
           "legendFormat": "stolen (t3 credits)"
         }
       ]
@@ -890,7 +890,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes",
+          "expr": "node_memory_MemTotal_bytes{app=\"rexchess\"} - node_memory_MemAvailable_bytes{app=\"rexchess\"}",
           "legendFormat": "used"
         },
         {
@@ -899,7 +899,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})",
+          "expr": "sum(jvm_memory_used_bytes{app=\"rexchess\", area=\"heap\"})",
           "legendFormat": "JVM heap"
         },
         {
@@ -908,7 +908,7 @@
             "uid": "${datasource}"
           },
           "refId": "C",
-          "expr": "node_memory_MemTotal_bytes",
+          "expr": "node_memory_MemTotal_bytes{app=\"rexchess\"}",
           "legendFormat": "total"
         }
       ]
@@ -954,7 +954,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum(rate(jvm_gc_pause_seconds_sum[5m]))",
+          "expr": "sum(rate(jvm_gc_pause_seconds_sum{app=\"rexchess\"}[5m]))",
           "legendFormat": "GC"
         }
       ]
@@ -1000,7 +1000,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum(pg_stat_activity_count)",
+          "expr": "sum(pg_stat_activity_count{app=\"rexchess\"})",
           "legendFormat": "connections"
         },
         {
@@ -1009,7 +1009,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"chess_db\"}[5m]))",
+          "expr": "sum(rate(pg_stat_database_xact_commit{app=\"rexchess\", datname=\"chess_db\"}[5m]))",
           "legendFormat": "commits/s"
         }
       ]

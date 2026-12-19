@@ -2,15 +2,17 @@
 # stack's Prometheus ruler with mimirtool (docs/monitoring.md, step 8). Loading it again replaces the groups.
 # The thresholds follow the targets in docs/performance.md. Every rule's runbook_url points at its section in
 # docs/ops/runbook.md: the section is named after the alert.
+# The stack is shared with RecruitAI: every selector is scoped to app="rexchess", and every rule carries
+# app=rexchess, so a notification policy can route the two projects apart.
 groups:
   - name: rexchess-latency
     rules:
       - alert: MoveSlow
         # p95 of the player's move, server side
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST"}[10m]))) > 0.3
+          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST"}[10m]))) > 0.3
         for: 10m
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "Moves take more than 300 ms at p95 on the server"
           description: "Check chess_move_persist (the database), Hikari pending connections, and host CPU steal."
@@ -19,9 +21,9 @@ groups:
       - alert: AiReplySlow
         # levels 1-5 search a fixed number of nodes: they should not take long, whatever the box
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(chess_ai_search_seconds_bucket{level=~"[1-5]", source="search"}[15m]))) > 0.5
+          histogram_quantile(0.95, sum by (le) (rate(chess_ai_search_seconds_bucket{app="rexchess", level=~"[1-5]", source="search"}[15m]))) > 0.5
         for: 15m
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "AI searches for levels 1-5 take more than 500 ms at p95"
           description: "Usually CPU: several level-6 games at once, or the t3 instance out of CPU credits (node_cpu steal)."
@@ -29,9 +31,9 @@ groups:
 
       - alert: LcpSlow
         expr: |
-          histogram_quantile(0.75, sum by (le) (rate(rum_vital_milliseconds_bucket{name="LCP"}[1h]))) > 2500
+          histogram_quantile(0.75, sum by (le) (rate(rum_vital_milliseconds_bucket{app="rexchess", name="LCP"}[1h]))) > 2500
         for: 1h
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "Largest Contentful Paint is over 2.5 s for a quarter of page views"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#lcpslow"
@@ -40,9 +42,9 @@ groups:
         # the browser refused something the page asked for: a feature broken in production only (ng serve sends no
         # CSP). The desk's props once lost their colours this way, with nothing in any log
         expr: |
-          sum(increase(rum_timing_milliseconds_count{name="csp.violation"}[1h])) > 0
+          sum(increase(rum_timing_milliseconds_count{app="rexchess", name="csp.violation"}[1h])) > 0
         for: 0m
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "Browsers refused something under the Content-Security-Policy in the last hour"
           description: "The dashboard's 'Refused by the CSP' panel names the rule; compare frontend/nginx-snippets/security-headers.conf with what the page loads."
@@ -50,18 +52,18 @@ groups:
 
       - alert: ServerErrors
         expr: |
-          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
-            / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.001) > 0.01
+          sum(rate(http_server_requests_seconds_count{app="rexchess", status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_requests_seconds_count{app="rexchess"}[5m])), 0.001) > 0.01
         for: 10m
-        labels: { severity: critical }
+        labels: { severity: critical, app: rexchess }
         annotations:
           summary: "More than 1% of API requests fail with a 5xx"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#servererrors"
 
       - alert: DatabasePoolWaiting
-        expr: max(hikaricp_connections_pending) > 0
+        expr: max(hikaricp_connections_pending{app="rexchess"}) > 0
         for: 5m
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "Requests are queueing for a database connection"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#databasepoolwaiting"
@@ -71,18 +73,18 @@ groups:
       - alert: BackendDown
         # Alloy is running and its scrape of the backend fails: the container is stopped, restarting or unhealthy.
         # Players see the page but cannot log in or play. 2 minutes: a deploy restarts it in well under that
-        expr: up{job=~".*backend.*"} == 0
+        expr: up{app="rexchess", job=~".*backend.*"} == 0
         for: 2m
-        labels: { severity: critical }
+        labels: { severity: critical, app: rexchess }
         annotations:
           summary: "The backend does not answer its metrics scrape"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#backenddown"
 
       - alert: PostgresDown
         # the exporter answers, and says it cannot reach the database (pg_up is its own check, not the scrape's)
-        expr: pg_up == 0
+        expr: pg_up{app="rexchess"} == 0
         for: 2m
-        labels: { severity: critical }
+        labels: { severity: critical, app: rexchess }
         annotations:
           summary: "The database does not accept connections"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#postgresdown"
@@ -90,9 +92,9 @@ groups:
       - alert: MetricsMissing
         # not "the backend is down" (BackendDown says that, with the series still there as 0): there is no series
         # at all, so Alloy has stopped reporting, or the host is gone. Nothing else in this file can fire meanwhile
-        expr: absent(up{job=~".*backend.*"})
+        expr: absent(up{app="rexchess", job=~".*backend.*"})
         for: 10m
-        labels: { severity: critical }
+        labels: { severity: critical, app: rexchess }
         annotations:
           summary: "No metrics at all from the server for 10 minutes"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#metricsmissing"
@@ -100,27 +102,27 @@ groups:
   - name: rexchess-host
     rules:
       - alert: HostMemoryLow
-        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.9
+        expr: 1 - node_memory_MemAvailable_bytes{app="rexchess"} / node_memory_MemTotal_bytes{app="rexchess"} > 0.9
         for: 10m
-        labels: { severity: critical }
+        labels: { severity: critical, app: rexchess }
         annotations:
           summary: "The server has less than 10% of its memory free"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#hostmemorylow"
 
       - alert: HostCpuStolen
         # a t3 instance out of CPU credits is throttled: everything slows down, the AI first
-        expr: avg(rate(node_cpu_seconds_total{mode="steal"}[10m])) > 0.2
+        expr: avg(rate(node_cpu_seconds_total{app="rexchess", mode="steal"}[10m])) > 0.2
         for: 15m
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "More than 20% of CPU time is stolen: the instance is probably out of CPU credits"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#hostcpustolen"
 
       - alert: DiskFilling
         expr: |
-          1 - node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay"} > 0.85
+          1 - node_filesystem_avail_bytes{app="rexchess", mountpoint="/", fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{app="rexchess", mountpoint="/", fstype!~"tmpfs|overlay"} > 0.85
         for: 30m
-        labels: { severity: warning }
+        labels: { severity: warning, app: rexchess }
         annotations:
           summary: "The server's disk is more than 85% full"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#diskfilling"

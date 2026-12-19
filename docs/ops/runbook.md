@@ -118,7 +118,7 @@ More than 1% of API calls fail with a 5xx for 10 minutes. First find out which e
 sum by (uri, status) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
 ```
 
-Then read the errors around it: `{container="chess_backend"} |= "ERROR"` in Loki, or on the server
+Then read the errors around it: `{app="rexchess", container="chess_backend"} |= "ERROR"` in Loki, or on the server
 `docker compose -f docker-compose.prod.yml logs --since=15m backend | grep -i error`. Each line has the request's `requestId`;
 nginx's access log has the same value as `rid=`.
 
