@@ -2,7 +2,8 @@
 # Each test feeds made-up series and says which alerts must fire, and when; the drills of the 2026-10-19 game day
 # (docs/ops/postmortems) that the rules can see (backend, Alloy, database) come first, so a rule change that would
 # break one fails here before it is deployed. Drill 2 (nginx) is for the synthetic checks, which are not in this file.
-# The expected annotations are the rule's own: change both together.
+# The expected annotations are the rule's own: change both together. Every series carries app="rexchess" like the
+# real ones (config.alloy): the stack is shared with RecruitAI, and a rule without it would not fire.
 rule_files:
 - alerts.yml
 evaluation_interval: 1m
@@ -10,7 +11,7 @@ tests:
 - name: 'BackendDown: the backend stops answering its scrape; MetricsMissing stays silent'
   interval: 1m
   input_series:
-  - series: up{job="prometheus.scrape.backend", service="backend", instance="backend:8080"}
+  - series: up{app="rexchess", job="prometheus.scrape.backend", service="backend", instance="backend:8080"}
     values: 1 1 0x10
   alert_rule_test:
   - eval_time: 3m
@@ -21,6 +22,7 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: critical
+        app: rexchess
         job: prometheus.scrape.backend
         service: backend
         instance: backend:8080
@@ -33,7 +35,7 @@ tests:
 - name: 'MetricsMissing: Alloy stops, no up series at all; BackendDown stays silent'
   interval: 1m
   input_series:
-  - series: up{job="prometheus.scrape.backend", service="backend", instance="backend:8080"}
+  - series: up{app="rexchess", job="prometheus.scrape.backend", service="backend", instance="backend:8080"}
     values: 1x4 _x30
   alert_rule_test:
   - eval_time: 8m
@@ -44,6 +46,7 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: critical
+        app: rexchess
       exp_annotations:
         summary: No metrics at all from the server for 5 minutes
         runbook_url: https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#metricsmissing
@@ -53,9 +56,9 @@ tests:
 - name: 'PostgresDown: the database stops; DatabasePoolWaiting stays silent while it fires'
   interval: 1m
   input_series:
-  - series: pg_up{job="integrations/postgres_exporter"}
+  - series: pg_up{app="rexchess", job="integrations/postgres_exporter"}
     values: 1 0x10
-  - series: hikaricp_connections_pending{pool="HikariPool-1"}
+  - series: hikaricp_connections_pending{app="rexchess", pool="HikariPool-1"}
     values: 0 3x10
   alert_rule_test:
   - eval_time: 4m
@@ -63,6 +66,7 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: critical
+        app: rexchess
         job: integrations/postgres_exporter
       exp_annotations:
         summary: The database does not accept connections
@@ -73,9 +77,9 @@ tests:
 - name: 'DatabasePoolWaiting: requests queue while the database is up'
   interval: 1m
   input_series:
-  - series: pg_up{job="integrations/postgres_exporter"}
+  - series: pg_up{app="rexchess", job="integrations/postgres_exporter"}
     values: 1x10
-  - series: hikaricp_connections_pending{pool="HikariPool-1"}
+  - series: hikaricp_connections_pending{app="rexchess", pool="HikariPool-1"}
     values: 0 2x10
   alert_rule_test:
   - eval_time: 4m
@@ -86,15 +90,16 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: warning
+        app: rexchess
       exp_annotations:
         summary: Requests are queueing for a database connection
         runbook_url: https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#databasepoolwaiting
 - name: 'ServerErrors: 5% of API calls fail for 10 minutes; 0.5% would not'
   interval: 1m
   input_series:
-  - series: http_server_requests_seconds_count{uri="/api/games/{gameId}/moves", method="POST", status="200"}
+  - series: http_server_requests_seconds_count{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200"}
     values: 0+95x30
-  - series: http_server_requests_seconds_count{uri="/api/games/{gameId}/moves", method="POST", status="500"}
+  - series: http_server_requests_seconds_count{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="500"}
     values: 0+5x30
   alert_rule_test:
   - eval_time: 9m
@@ -105,15 +110,16 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: critical
+        app: rexchess
       exp_annotations:
         summary: More than 1% of API requests fail with a 5xx
         runbook_url: https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#servererrors
 - name: 'ServerErrors: 0.5% of API calls fail, under the 1% threshold'
   interval: 1m
   input_series:
-  - series: http_server_requests_seconds_count{uri="/api/games/{gameId}/moves", method="POST", status="200"}
+  - series: http_server_requests_seconds_count{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200"}
     values: 0+199x30
-  - series: http_server_requests_seconds_count{uri="/api/games/{gameId}/moves", method="POST", status="500"}
+  - series: http_server_requests_seconds_count{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="500"}
     values: 0+1x30
   alert_rule_test:
   - eval_time: 25m
@@ -122,11 +128,14 @@ tests:
 - name: 'MoveSlow: every move between 100 and 500 ms'
   interval: 1m
   input_series:
-  - series: http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST", status="200", le="0.1"}
+  - series: http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200",
+      le="0.1"}
     values: '0x40'
-  - series: http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST", status="200", le="0.5"}
+  - series: http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200",
+      le="0.5"}
     values: 0+10x40
-  - series: http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST", status="200", le="+Inf"}
+  - series: http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200",
+      le="+Inf"}
     values: 0+10x40
   alert_rule_test:
   - eval_time: 8m
@@ -137,6 +146,7 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: warning
+        app: rexchess
       exp_annotations:
         summary: Moves take more than 300 ms at p95 on the server
         description: Check chess_move_persist (the database), Hikari pending connections, and host CPU steal.
@@ -144,11 +154,14 @@ tests:
 - name: 'MoveSlow: every move under 100 ms'
   interval: 1m
   input_series:
-  - series: http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST", status="200", le="0.1"}
+  - series: http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200",
+      le="0.1"}
     values: 0+10x40
-  - series: http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST", status="200", le="0.5"}
+  - series: http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200",
+      le="0.5"}
     values: 0+10x40
-  - series: http_server_requests_seconds_bucket{uri="/api/games/{gameId}/moves", method="POST", status="200", le="+Inf"}
+  - series: http_server_requests_seconds_bucket{app="rexchess", uri="/api/games/{gameId}/moves", method="POST", status="200",
+      le="+Inf"}
     values: 0+10x40
   alert_rule_test:
   - eval_time: 25m
@@ -157,7 +170,7 @@ tests:
 - name: 'CspViolations: one refusal fires at once'
   interval: 1m
   input_series:
-  - series: rum_timing_milliseconds_count{name="csp.violation", variant="img-src", route="/game/:id"}
+  - series: rum_timing_milliseconds_count{app="rexchess", name="csp.violation", variant="img-src", route="/game/:id"}
     values: 0 0 1x10
   alert_rule_test:
   - eval_time: 1m
@@ -168,6 +181,7 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: warning
+        app: rexchess
       exp_annotations:
         summary: Browsers refused something under the Content-Security-Policy in the last hour
         description: The dashboard's 'Refused by the CSP' panel names the rule; compare frontend/nginx-snippets/security-headers.conf
@@ -176,9 +190,9 @@ tests:
 - name: 'DiskFilling: 90% full for half an hour'
   interval: 5m
   input_series:
-  - series: node_filesystem_avail_bytes{mountpoint="/", fstype="ext4", device="/dev/root"}
+  - series: node_filesystem_avail_bytes{app="rexchess", mountpoint="/", fstype="ext4", device="/dev/root"}
     values: 10x12
-  - series: node_filesystem_size_bytes{mountpoint="/", fstype="ext4", device="/dev/root"}
+  - series: node_filesystem_size_bytes{app="rexchess", mountpoint="/", fstype="ext4", device="/dev/root"}
     values: 100x12
   alert_rule_test:
   - eval_time: 40m
@@ -186,6 +200,7 @@ tests:
     exp_alerts:
     - exp_labels:
         severity: warning
+        app: rexchess
         mountpoint: /
         fstype: ext4
         device: /dev/root

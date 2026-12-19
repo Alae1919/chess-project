@@ -4,6 +4,9 @@
 // Metrics: the backend's /actuator/prometheus (latency histograms, the AI, the sockets, browser
 // timings, JVM, Hikari), the host (CPU, steal, memory, disk) and Postgres.
 // Logs: every container's stdout (Caddy, nginx, the backend's JSON lines), with a `container` label.
+//
+// The Grafana Cloud stack is shared with RecruitAI: everything sent from here carries app="rexchess" (the
+// writers' external labels), and the alert rules and the dashboard only look at app="rexchess".
 
 // ── Metrics ────────────────────────────────────────────────────────────────────────────────────
 
@@ -70,7 +73,7 @@ prometheus.remote_write "cloud" {
       password = sys.env("GRAFANA_CLOUD_API_KEY")
     }
   }
-  external_labels = {"env" = "production"}
+  external_labels = {"app" = "rexchess", "env" = "production"}
 }
 
 // ── Logs ───────────────────────────────────────────────────────────────────────────────────────
@@ -119,5 +122,5 @@ loki.write "cloud" {
       password = sys.env("GRAFANA_CLOUD_API_KEY")
     }
   }
-  external_labels = {"env" = "production"}
+  external_labels = {"app" = "rexchess", "env" = "production"}
 }

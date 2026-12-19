@@ -80,7 +80,7 @@ To follow one slow request: find it in nginx's log, then search the backend's lo
 5. Start it: `docker compose -f docker-compose.prod.yml up -d`. With `COMPOSE_PROFILES` set, the automatic deploys
    start it too.
 6. Check it: `docker compose -f docker-compose.prod.yml logs alloy` shows no errors, and in Grafana **Explore**,
-   `up{job=~".*backend.*"}` is 1 and `{container="chess_backend"}` shows log lines.
+   `up{app="rexchess", job=~".*backend.*"}` is 1 and `{app="rexchess", container="chess_backend"}` shows log lines.
 7. **Dashboards → New → Import**: upload `monitoring/dashboards/latency.json` and pick the stack's Prometheus data source.
 8. **Alert rules.** `monitoring/alerts.yml` is the source: the Deploy workflow syncs it into the stack's Prometheus ruler
    after every deploy (`mimirtool rules sync`, namespace `alerts`), and CI checks it and runs its unit tests first
@@ -94,8 +94,9 @@ To follow one slow request: find it in nginx's log, then search the backend's lo
       The address is **not** the push URL Alloy uses: `mimirtool` adds its own path, and `/api/prom/push` in the
       address gives "requested resource not found".
    3. Run it: **Actions → Deploy → Run workflow** (or wait for the next merge). The job **Sync alert rules to Grafana
-      Cloud** prints what it created, updated or deleted. Only the namespace `alerts` is touched: the stack's own rules
-      are left alone. A rule changed in Grafana's UI under that namespace is put back as the file says: change the
+      Cloud** prints what it created, updated or deleted. Only the namespace `alerts` is touched: RecruitAI's rules
+      (namespace `recruitai`, same stack) and the stack's own are left alone. Keep `--namespaces=alerts`: without it
+      the sync deletes every other namespace. A rule changed in Grafana's UI under that namespace is put back as the file says: change the
       file instead.
    4. **Alerting → Alert rules**: the 12 rules are under the Prometheus data source, namespace `alerts`. Delete any copy made
       by hand (a Grafana-managed rule with the same name): it would send a second email for the same thing.
