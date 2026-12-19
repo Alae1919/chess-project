@@ -111,3 +111,20 @@ jobs:
           name: lighthouse-reports
           path: frontend/.lighthouseci
           if-no-files-found: ignore
+
+  alert-rules:
+    name: Alert rules (check + unit tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # monitoring/alerts.yml is synced to Grafana Cloud by the Deploy workflow, so it is checked here first:
+      # promtool parses it and runs the scenarios in alerts.test.yml (which alert fires, when, and which stays
+      # silent); mimirtool runs the checks the ruler it is loaded into would.
+      - name: promtool check + test
+        run: |
+          docker run --rm -v "$PWD/monitoring:/m:ro" -w /m --entrypoint promtool prom/prometheus:v3.9.1 check rules alerts.yml
+          docker run --rm -v "$PWD/monitoring:/m:ro" -w /m --entrypoint promtool prom/prometheus:v3.9.1 test rules alerts.test.yml
+
+      - name: mimirtool check
+        run: docker run --rm -v "$PWD/monitoring:/m:ro" -w /m grafana/mimirtool:3.2.7 rules check alerts.yml

@@ -31,10 +31,10 @@ How to read the two `curl` lines:
 | [ProbeFailedExecutionsTooHigh](#probefailedexecutionstoohigh) | | a synthetic check keeps failing | about 5-10 min |
 | [BackendDown](#backenddown) | critical | Alloy cannot scrape the backend | 2 min |
 | [PostgresDown](#postgresdown) | critical | the database refuses connections | 2 min |
-| [MetricsMissing](#metricsmissing) | critical | no metrics at all | 10 min |
+| [MetricsMissing](#metricsmissing) | critical | no metrics at all | 5 min, about 10 after Alloy stops |
 | [ServerErrors](#servererrors) | critical | over 1% of API calls are 5xx | 10 min |
 | [HostMemoryLow](#hostmemorylow) | critical | under 10% of memory free | 10 min |
-| [DatabasePoolWaiting](#databasepoolwaiting) | warning | requests wait for a database connection | 5 min |
+| [DatabasePoolWaiting](#databasepoolwaiting) | warning | requests wait for a database connection (silent while PostgresDown fires) | 5 min |
 | [MoveSlow](#moveslow) | warning | moves over 300 ms at p95 | 10 min |
 | [AiReplySlow](#aireplyslow) | warning | levels 1-5 over 500 ms at p95 | 15 min |
 | [HostCpuStolen](#hostcpustolen) | warning | the instance is out of CPU credits | 15 min |
@@ -143,6 +143,9 @@ docker stats --no-stream
 ## DatabasePoolWaiting
 
 Requests queue for a database connection (the pool is `hikaricp_connections_max`).
+
+It stays silent while [PostgresDown](#postgresdown) fires: a stopped database makes every request wait, and that
+alert already says why.
 
 ```bash
 docker exec chess_db psql -U chess_user -d chess_db -c "select pid, state, now() - query_start as age, left(query, 80) as query from pg_stat_activity where state <> 'idle' order by age desc"

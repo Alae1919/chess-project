@@ -108,3 +108,35 @@ jobs:
       - name: Check delivery
         if: vars.SITE_URL != ''
         run: tools/ci/check-delivery.sh "${{ vars.SITE_URL }}"
+
+  # monitoring/alerts.yml into the Grafana Cloud stack's Prometheus ruler, so what runs is what the file says
+  # (the 2026-10-19 drill found the two had drifted). Only the namespace "alerts" (the file's name) is touched:
+  # the stack's own namespaces, and Grafana-managed rules, are left alone. A rule edited in Grafana's UI under
+  # "alerts" is put back as the file has it. Needs the three GRAFANA_RULER_* secrets of the production
+  # environment (docs/monitoring.md, step 8); skipped without them.
+  alert-rules:
+    name: Sync alert rules to Grafana Cloud
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: monitoring
+
+      - name: mimirtool rules sync
+        env:
+          MIMIR_ADDRESS: ${{ secrets.GRAFANA_RULER_ADDRESS }}
+          MIMIR_TENANT_ID: ${{ secrets.GRAFANA_RULER_USER }}
+          MIMIR_API_KEY: ${{ secrets.GRAFANA_RULER_TOKEN }}
+        run: |
+          if [[ -z "$MIMIR_ADDRESS" || -z "$MIMIR_TENANT_ID" || -z "$MIMIR_API_KEY" ]]; then
+            echo "::notice::GRAFANA_RULER_* secrets not set: alert rules not synced"
+            exit 0
+          fi
+          run() { docker run --rm -e MIMIR_ADDRESS -e MIMIR_TENANT_ID -e MIMIR_API_KEY \
+                    -v "$PWD/monitoring:/m:ro" -w /m grafana/mimirtool:3.2.7 "$@"; }
+          run rules sync --namespaces=alerts alerts.yml
+          run rules list

@@ -82,22 +82,32 @@ To follow one slow request: find it in nginx's log, then search the backend's lo
 6. Check it: `docker compose -f docker-compose.prod.yml logs alloy` shows no errors, and in Grafana **Explore**,
    `up{app="rexchess", job=~".*backend.*"}` is 1 and `{app="rexchess", container="chess_backend"}` shows log lines.
 7. **Dashboards → New → Import**: upload `monitoring/dashboards/latency.json` and pick the stack's Prometheus data source.
-8. **Alert rules.** Grafana Cloud's UI has no import for a Prometheus rule file, so load `monitoring/alerts.yml` into the
-   stack's Prometheus ruler with [`mimirtool`](https://github.com/grafana/mimir/releases):
+8. **Alert rules.** `monitoring/alerts.yml` is the source: the Deploy workflow syncs it into the stack's Prometheus ruler
+   after every deploy (`mimirtool rules sync`, namespace `alerts`), and CI checks it and runs its unit tests first
+   (`monitoring/alerts.test.yml`). Grafana Cloud's UI has no import for a Prometheus rule file, so set up the sync once:
    1. **Cloud access policies**: a second policy with the `rules:write` and `rules:read` scopes (the Alloy token only
       writes metrics and logs), and a token for it.
-   2. Run it with the stack's bare host, the same user number as the metrics, and that token:
-      ```powershell
-      mimirtool rules load monitoring/alerts.yml --address=https://prometheus-prod-NN-prod-REGION.grafana.net --id=<user number> --key=$env:MIMIR_API_KEY
-      ```
+   2. **GitHub → the repository → Settings → Environments → production → Environment secrets**: add
+      `GRAFANA_RULER_ADDRESS` (the stack's bare Prometheus host, `https://prometheus-prod-NN-prod-REGION.grafana.net`),
+      `GRAFANA_RULER_USER` (the same user number as the metrics) and `GRAFANA_RULER_TOKEN` (that token). Without them
+      the job says so and does nothing.
       The address is **not** the push URL Alloy uses: `mimirtool` adds its own path, and `/api/prom/push` in the
-      address gives "requested resource not found". Loading again replaces the groups, so edit the file and reload.
-   3. `mimirtool rules list` with the same settings shows the groups; **Alerting → Alert rules** shows the rules
-      under the Prometheus data source. `mimirtool rules check monitoring/alerts.yml` validates the file offline.
-   4. **Alerting → Contact points**: add an email contact point **on the Alertmanager that receives the rules** (the
+      address gives "requested resource not found".
+   3. Run it: **Actions → Deploy → Run workflow** (or wait for the next merge). The job **Sync alert rules to Grafana
+      Cloud** prints what it created, updated or deleted. Only the namespace `alerts` is touched: RecruitAI's rules
+      (namespace `recruitai`, same stack) and the stack's own are left alone. Keep `--namespaces=alerts`: without it
+      the sync deletes every other namespace. A rule changed in Grafana's UI under that namespace is put back as the file says: change the
+      file instead.
+   4. **Alerting → Alert rules**: the 12 rules are under the Prometheus data source, namespace `alerts`. Delete any copy made
+      by hand (a Grafana-managed rule with the same name): it would send a second email for the same thing.
+   5. **Alerting → Contact points**: add an email contact point **on the Alertmanager that receives the rules** (the
       selector at the top of the page; contact points belong to one Alertmanager each), and point that Alertmanager's
       default **Notification policy** at it. Press **Test** on the contact point.
-   5. A rule that is **paused** is not evaluated and never fires. Look for the pause icon if one stays silent.
+   6. A rule that is **paused** is not evaluated and never fires. Look for the pause icon if one stays silent.
+
+   By hand, from a computer (the same three values): `mimirtool rules diff --namespaces=alerts monitoring/alerts.yml`
+   shows what the sync would change, `mimirtool rules print` what runs. Offline, without Grafana:
+   `promtool test rules monitoring/alerts.test.yml` (in `prom/prometheus`'s image) runs the scenarios.
 9. **Testing & synthetics → Synthetics → Checks → Add new check** (API Endpoint, HTTP): `https://your-site/` and
    `https://your-site/api/showcase`, from three locations (one near the server, one or two far), every 5 minutes (the free
    tier allows about 100k executions a month and each location counts). The second one goes through the backend. These
