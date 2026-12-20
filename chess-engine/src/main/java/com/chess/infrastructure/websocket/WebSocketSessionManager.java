@@ -1,7 +1,7 @@
 package com.chess.infrastructure.websocket;
 
 import com.chess.infrastructure.metrics.ChessMeters;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Timer;

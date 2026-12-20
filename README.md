@@ -28,7 +28,7 @@ The interface is in French.
 | Part | What it is | Built with |
 |---|---|---|
 | [`frontend/`](frontend) | The web app | Angular 17, NgRx, Three.js |
-| [`chess-engine/`](chess-engine) | The server: game rules, accounts, online play, and the AI engine | Java 17, Spring Boot 3.2, PostgreSQL 15, Flyway |
+| [`chess-engine/`](chess-engine) | The server: game rules, accounts, online play, and the AI engine | Java 17, Spring Boot 4.2, PostgreSQL 15, Flyway |
 | [`training/`](training) | Trains the engine's evaluation network | Python, PyTorch |
 | [`tools/`](tools) | The engine as a standalone UCI program, to play in any chess GUI | |
 
