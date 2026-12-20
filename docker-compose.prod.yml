@@ -104,7 +104,7 @@ services:
   # Ships metrics and logs to Grafana Cloud. Only with COMPOSE_PROFILES=monitoring and the
   # GRAFANA_CLOUD_* settings in .env; see monitoring/alloy/config.alloy for what it collects.
   alloy:
-    image: grafana/alloy:v1.19.2
+    image: grafana/alloy:v1.23.0
     container_name: chess_alloy
     profiles: ["monitoring"]
     restart: unless-stopped
