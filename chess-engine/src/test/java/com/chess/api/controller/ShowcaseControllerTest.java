@@ -6,9 +6,9 @@ import com.chess.application.ShowcaseService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ShowcaseControllerTest {
 
     @Autowired MockMvc mvc;
-    @MockBean ShowcaseService service;
+    @MockitoBean ShowcaseService service;
 
     private static ShowcaseDto.Showcase sample() {
         var best = new ShowcaseDto.MoveRef("d6e5", "dxe5");

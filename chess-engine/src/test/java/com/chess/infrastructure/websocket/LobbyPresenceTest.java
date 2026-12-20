@@ -1,7 +1,7 @@
 package com.chess.infrastructure.websocket;
 
 import com.chess.application.MatchmakingService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

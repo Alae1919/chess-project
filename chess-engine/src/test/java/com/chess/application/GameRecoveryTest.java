@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.UUID;
@@ -35,7 +35,7 @@ class GameRecoveryTest {
     @Autowired GameStore store;
     @Autowired UserRepository users;
     @Autowired JdbcTemplate jdbc;
-    @SpyBean   AbandonmentService abandonment;
+    @MockitoSpyBean   AbandonmentService abandonment;
 
     private UUID ensureUser(String username) {
         return users.findByUsername(username).orElseGet(() -> {

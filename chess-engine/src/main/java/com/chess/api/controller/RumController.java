@@ -1,8 +1,8 @@
 package com.chess.api.controller;
 
 import com.chess.infrastructure.metrics.RumRecorder;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpHeaders;
@@ -45,7 +45,7 @@ public class RumController {
         Report report;
         try {
             report = objectMapper.readValue(body, Report.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return ResponseEntity.badRequest().build();
         }
         recorder.record(report.route(), report.timings(), userAgent);
