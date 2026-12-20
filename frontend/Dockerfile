@@ -1,5 +1,5 @@
 # Stage 1: Build the Angular application
-FROM node:20 AS builder
+FROM node:25 AS builder
 WORKDIR /app
 COPY package*.json ./
 # `ci` installs exactly what package-lock.json says, and fails if it does not match package.json
