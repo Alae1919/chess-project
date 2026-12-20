@@ -19,7 +19,7 @@ services:
       retries: 5
 
   backend:
-    image: maven:3.9-eclipse-temurin-17
+    image: maven:3.10.2-eclipse-temurin-27
     container_name: chess_backend_dev
     working_dir: /app
     volumes:
