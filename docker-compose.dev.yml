@@ -40,7 +40,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: node:20
+    image: node:25
     container_name: chess_frontend_dev
     working_dir: /app
     volumes:
