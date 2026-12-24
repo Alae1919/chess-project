@@ -31,3 +31,11 @@
 	# Game WebSockets are upgraded and streamed through as they are; nginx does the routing
 	reverse_proxy frontend:80
 }
+
+# Double voie, a separate personal app (tools/double-voie). Unless DOUBLE_VOIE_ADDRESS is set, this is
+# a name that cannot exist, so the block never answers.
+{$DOUBLE_VOIE_ADDRESS} {
+	header Strict-Transport-Security "max-age=31536000"
+	encode zstd gzip
+	reverse_proxy double-voie:3000
+}

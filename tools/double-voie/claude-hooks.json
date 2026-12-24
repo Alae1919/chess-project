@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "http", "url": "https://VOTRE-ADRESSE/api/agent/hook", "timeout": 5, "headers": { "Authorization": "Bearer $DOUBLE_VOIE_TOKEN" }, "allowedEnvVars": ["DOUBLE_VOIE_TOKEN"] }] }],
+    "Notification": [{ "matcher": "permission_prompt|agent_needs_input|elicitation_dialog", "hooks": [{ "type": "http", "url": "https://VOTRE-ADRESSE/api/agent/hook", "timeout": 5, "headers": { "Authorization": "Bearer $DOUBLE_VOIE_TOKEN" }, "allowedEnvVars": ["DOUBLE_VOIE_TOKEN"] }] }],
+    "Stop": [{ "hooks": [{ "type": "http", "url": "https://VOTRE-ADRESSE/api/agent/hook", "timeout": 5, "headers": { "Authorization": "Bearer $DOUBLE_VOIE_TOKEN" }, "allowedEnvVars": ["DOUBLE_VOIE_TOKEN"] }] }]
+  }
+}

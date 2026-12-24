@@ -93,6 +93,8 @@ services:
       - "443:443/udp" # HTTP/3 (QUIC): one round trip less to connect, and no stall when a packet is lost
     environment:
       - SITE_ADDRESS=${SITE_ADDRESS:?Set SITE_ADDRESS in .env (your domain, e.g. chess.example.com)}
+      # Second site, off unless set (tools/double-voie/README.md). The default never matches a request.
+      - DOUBLE_VOIE_ADDRESS=${DOUBLE_VOIE_ADDRESS:-http://double-voie.invalid}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data        # the certificates: losing them means asking Let's Encrypt again
@@ -136,7 +138,28 @@ services:
       backend:
         condition: service_healthy
 
+  # Personal productivity app, independent of the game. Only with COMPOSE_PROFILES=double-voie and the
+  # DOUBLE_VOIE_* settings in .env; see tools/double-voie/README.md.
+  double-voie:
+    build:
+      context: ./tools/double-voie
+    container_name: double_voie
+    profiles: ["double-voie"]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 160m
+    environment:
+      - APP_ORIGIN=https://${DOUBLE_VOIE_ADDRESS:-double-voie.invalid}
+      - APP_PASSWORD=${DOUBLE_VOIE_PASSWORD:-}
+      - AGENT_TOKEN=${DOUBLE_VOIE_AGENT_TOKEN:-}
+      - ANTHROPIC_API_KEY=${DOUBLE_VOIE_ANTHROPIC_API_KEY:-}
+      - CLAUDE_MODEL=${DOUBLE_VOIE_CLAUDE_MODEL:-}
+      - CLAUDE_DAILY_LIMIT=${DOUBLE_VOIE_CLAUDE_DAILY_LIMIT:-}
+    volumes:
+      - double_voie_data:/data
+
 volumes:
+  double_voie_data:
   postgres_data:
   caddy_data:
   caddy_config:
