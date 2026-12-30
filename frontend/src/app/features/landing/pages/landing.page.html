@@ -1,4 +1,4 @@
-<div class="landing" lang="en" [class.landing--still]="still">
+<div class="landing" [class.landing--still]="still">
 
   <!-- The film: a tall track, and the stage that stays on screen while it scrolls by -->
   <section class="film" #film aria-labelledby="landing-title">
@@ -24,28 +24,28 @@
 
       <!-- ── I · the silence before the move ────────────────────────── -->
       <header class="copy copy--hero" data-copy="hero">
-        <p class="eyebrow"><span class="eyebrow__rule"></span>RexChess · A Java engine, alpha‑beta search</p>
-        <h1 class="hero__title" id="landing-title">Don't just play chess. <em>Outsmart the board.</em></h1>
-        <a class="hero__play" routerLink="/home">Play now <span aria-hidden="true">→</span></a>
+        <p class="eyebrow"><span class="eyebrow__rule"></span>RexChess · Moteur Java, recherche alpha‑bêta</p>
+        <h1 class="hero__title" id="landing-title">Ne jouez pas seulement aux échecs. <em>Déjouez l'échiquier.</em></h1>
+        <a class="btn-p hero__play" routerLink="/home">Jouer maintenant <span aria-hidden="true">→</span></a>
       </header>
-      <div class="cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+      <div class="cue" aria-hidden="true"><span>Défiler</span><i></i></div>
 
       <div class="copy copy--act1" data-copy="act1" aria-hidden="true">
-        <p class="eyebrow">I · The silence before the move</p>
-        <h2 class="line">64 squares.<br /><em>Infinite possibilities.</em></h2>
+        <p class="eyebrow">I · Le silence avant le coup</p>
+        <h2 class="line">64 cases.<br /><em>Des possibilités infinies.</em></h2>
       </div>
 
       <!-- ── II · the human instinct ────────────────────────────────── -->
       <div class="copy copy--act2" data-copy="act2" aria-hidden="true">
-        <p class="eyebrow">II · The human instinct</p>
-        <h2 class="line">You see a move.</h2>
-        <p class="caption"><b class="san">{{ playerMoveLabel }}</b> The knight takes a pawn, and leaves the queen to the bishop on g4. Légal's trap, Paris, around 1750.</p>
+        <p class="eyebrow">II · L'instinct humain</p>
+        <h2 class="line">Vous voyez un coup.</h2>
+        <p class="caption"><b class="san">{{ playerMoveLabel }}</b> Le cavalier prend un pion et abandonne la dame au fou en g4. Le mat de Légal, Paris, vers 1750.</p>
       </div>
 
       <!-- ── III · inside the machine ───────────────────────────────── -->
       <div class="copy copy--act3" data-copy="act3" aria-hidden="true">
-        <p class="eyebrow">III · Inside the machine</p>
-        <h2 class="line">The machine sees <em>thousands.</em></h2>
+        <p class="eyebrow">III · Au cœur de la machine</p>
+        <h2 class="line">La machine en voit <em>des milliers.</em></h2>
       </div>
 
       <div class="hud hud--search" data-copy="ladder" aria-hidden="true">
@@ -53,11 +53,11 @@
           @if (iteration; as it) {
             <div class="hud__stats">
               <div class="stat">
-                <span class="stat__label">Depth</span>
+                <span class="stat__label">Profondeur</span>
                 <span class="stat__value">{{ it.depth }}</span>
               </div>
               <div class="stat">
-                <span class="stat__label">Positions explored</span>
+                <span class="stat__label">Positions explorées</span>
                 <span class="stat__value stat__value--engine">{{ count(it.nodes) }}</span>
               </div>
             </div>
@@ -65,25 +65,25 @@
               @for (x of d.engine.iterations; track x.depth) { <i [class.on]="x.depth <= it.depth"></i> }
             </div>
             <p class="hud__best">
-              Best so far <b class="san">{{ it.bestMove?.san }}</b>
+              Meilleur coup <b class="san">{{ it.bestMove?.san }}</b>
               <span class="score">{{ score(it.score) }}</span>
             </p>
             <p class="hud__note" [class.hud__note--on]="it.depth > trapDepth">
-              @if (trapDepth > 0) { Up to depth {{ trapDepth }}, taking the queen looked best. }
-              Taking it allows mate in {{ d.trap.score.mateIn }}:
+              @if (trapDepth > 0) { Jusqu'à la profondeur {{ trapDepth }}, prendre la dame semblait le meilleur coup. }
+              La prendre permet un mat en {{ d.trap.score.mateIn }} :
               <span class="san san--engine">{{ refutation(d) }}</span>
             </p>
           }
         } @else if (loading) {
-          <p class="hud__wait">The engine is thinking…</p>
+          <p class="hud__wait">Le moteur réfléchit…</p>
         } @else {
-          <p class="hud__wait">The live analysis is not available right now.</p>
+          <p class="hud__wait">L'analyse en direct n'est pas disponible pour le moment.</p>
         }
       </div>
 
       <div class="hud hud--lines" data-copy="lines" [class.hud--converged]="converged" aria-hidden="true">
         @if (data) {
-          <p class="hud__title">Replies weighed, depth {{ data.engine.depth }}</p>
+          <p class="hud__title">Réponses évaluées, profondeur {{ data.engine.depth }}</p>
           <ol class="lines">
             @for (l of weighed(data); track l.move.uci) {
               <li class="lines__row" [class.lines__row--best]="l.best" [class.lines__row--trap]="l.trap">
@@ -92,24 +92,24 @@
               </li>
             }
           </ol>
-          <p class="hud__legend">Scores from White's side: plus favours White.</p>
+          <p class="hud__legend">Scores du point de vue des Blancs : un + leur est favorable.</p>
         }
       </div>
 
       <!-- ── IV · the duel ──────────────────────────────────────────── -->
       <div class="copy copy--act4" data-copy="act4" aria-hidden="true">
-        <p class="eyebrow">IV · The duel</p>
-        <h2 class="line">Every move has a consequence.</h2>
+        <p class="eyebrow">IV · Le duel</p>
+        <h2 class="line">Chaque coup a une conséquence.</h2>
       </div>
 
       <div class="hud hud--reply" data-copy="reply" aria-hidden="true">
         @if (data) {
-          <p class="hud__label">RexChess replies</p>
+          <p class="hud__label">RexChess répond</p>
           <p class="reply__move san san--engine">{{ replyLabel(data, data.engine.bestMove.san) }}</p>
-          <div class="reply__eval"><span class="stat__label">Evaluation</span><b class="score">{{ score(data.engine.score) }}</b></div>
+          <div class="reply__eval"><span class="stat__label">Évaluation</span><b class="score">{{ score(data.engine.score) }}</b></div>
           <p class="reply__line">{{ expected(data) }}</p>
           <p class="reply__meta">
-            Depth {{ data.engine.depth }} · {{ count(data.engine.nodes) }} positions · {{ time(data.engine.timeMs) }}
+            Profondeur {{ data.engine.depth }} · {{ count(data.engine.nodes) }} positions · {{ time(data.engine.timeMs) }}
             · {{ evaluatorName(data) }}
           </p>
         }
@@ -117,8 +117,8 @@
 
       <!-- ── V · your move ──────────────────────────────────────────── -->
       <div class="copy copy--final" data-copy="act5">
-        <p class="eyebrow" aria-hidden="true">V · Your move</p>
-        <h2 class="line">Every move has a consequence. <em>What's yours?</em></h2>
+        <p class="eyebrow" aria-hidden="true">V · À vous de jouer</p>
+        <h2 class="line">Chaque coup a une conséquence. <em>Quel sera le vôtre ?</em></h2>
         <div class="final__mark">
           <svg class="final__emblem" viewBox="120 70 272 370" aria-hidden="true">
             <defs><linearGradient id="landing-gold" x1="0" y1="0" x2="1" y2="1">
@@ -132,11 +132,11 @@
           </svg>
           <span class="final__word">REXCHESS</span>
         </div>
-        <a class="btn-p final__cta" routerLink="/home">Play now <span aria-hidden="true">→</span></a>
+        <a class="btn-p final__cta" routerLink="/home">Jouer maintenant <span aria-hidden="true">→</span></a>
       </div>
 
       <!-- ── chapters ───────────────────────────────────────────────── -->
-      <nav class="chapters" aria-label="Acts">
+      <nav class="chapters" aria-label="Actes">
         @for (a of acts; track a.numeral; let i = $index) {
           <button type="button" class="chapters__btn" [class.chapters__btn--on]="act === i"
                   [attr.aria-current]="act === i ? 'step' : null" (click)="goTo(i)">
@@ -149,28 +149,28 @@
 
   <!-- The same story in words, for screen readers (the stage shows it one act at a time) -->
   <div class="sr-only">
-    <h2>Five acts</h2>
-    <p>I. 64 squares. Infinite possibilities.</p>
-    <p>II. You see a move: {{ playerMoveLabel }}. The knight takes a pawn and leaves the queen to the bishop on g4, Légal's trap.</p>
-    <p>III. The machine sees thousands.
+    <h2>Cinq actes</h2>
+    <p>I. 64 cases. Des possibilités infinies.</p>
+    <p>II. Vous voyez un coup : {{ playerMoveLabel }}. Le cavalier prend un pion et abandonne la dame au fou en g4, le mat de Légal.</p>
+    <p>III. La machine en voit des milliers.
       @if (data) {
-        At depth {{ data.engine.depth }} the engine explored {{ count(data.engine.nodes) }} positions.
-        Taking the queen allows mate in {{ data.trap.score.mateIn }}: {{ refutation(data) }}.
+        À la profondeur {{ data.engine.depth }}, le moteur a exploré {{ count(data.engine.nodes) }} positions.
+        Prendre la dame permet un mat en {{ data.trap.score.mateIn }} : {{ refutation(data) }}.
       }
     </p>
-    <p>IV. Every move has a consequence.
-      @if (data) { RexChess replies {{ replyLabel(data, data.engine.bestMove.san) }}, evaluation {{ score(data.engine.score) }} from White's side. }
+    <p>IV. Chaque coup a une conséquence.
+      @if (data) { RexChess répond {{ replyLabel(data, data.engine.bestMove.san) }}, évaluation {{ score(data.engine.score) }} du point de vue des Blancs. }
     </p>
-    <p>V. What's yours?</p>
+    <p>V. Quel sera le vôtre ?</p>
   </div>
 
   <footer class="footer">
     <a class="footer__logo" routerLink="/">REXCHESS</a>
-    <nav class="footer__links" aria-label="Footer">
-      <a routerLink="/home">Play</a>
-      <a routerLink="/login">Sign in</a>
-      <a routerLink="/register">Create an account</a>
+    <nav class="footer__links" aria-label="Pied de page">
+      <a routerLink="/home">Jouer</a>
+      <a routerLink="/login">Se connecter</a>
+      <a routerLink="/register">Créer un compte</a>
     </nav>
-    <p class="footer__note">A chess engine written in Java: bitboards, alpha-beta search, a neural-network evaluation. © 2026 REXCHESS</p>
+    <p class="footer__note">Un moteur d'échecs écrit en Java : bitboards, recherche alpha-bêta, évaluation par réseau de neurones. © 2026 REXCHESS</p>
   </footer>
 </div>

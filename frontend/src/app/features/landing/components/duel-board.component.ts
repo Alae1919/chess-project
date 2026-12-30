@@ -42,7 +42,7 @@ export class DuelBoardComponent implements AfterViewInit, OnDestroy {
   flat = false;
   flatSquares: (Piece | null)[][] = fenToSquares(STORY.fen);
   flatSize = 320;
-  label = 'The position after 5. Nxe5';
+  label = 'La position après 5. Nxe5';
 
   private zone = inject(NgZone);
   private cdr = inject(ChangeDetectorRef);
@@ -159,7 +159,7 @@ export class DuelBoardComponent implements AfterViewInit, OnDestroy {
     }
     if (this.flat) {
       this.flatSquares = squares;
-      this.label = showReply ? `The position after ${d!.engine.bestMove.san}` : 'The position after 5. Nxe5';
+      this.label = showReply ? `La position après ${d!.engine.bestMove.san}` : 'La position après 5. Nxe5';
       this.cdr.markForCheck();
     }
   }

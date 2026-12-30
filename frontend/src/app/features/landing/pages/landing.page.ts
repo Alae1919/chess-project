@@ -22,11 +22,11 @@ gsap.registerPlugin(ScrollTrigger);
 
 /** The acts, where each starts on the film's 0–100 timeline, and where it is fully on screen */
 export const ACTS = [
-  { numeral: 'I', title: 'The silence before the move', start: 0, rest: 9 },
-  { numeral: 'II', title: 'The human instinct', start: 16, rest: 23 },
-  { numeral: 'III', title: 'Inside the machine', start: 32, rest: 47 },
-  { numeral: 'IV', title: 'The duel', start: 58, rest: 74 },
-  { numeral: 'V', title: 'Your move', start: 82, rest: 99 },
+  { numeral: 'I', title: 'Le silence avant le coup', start: 0, rest: 9 },
+  { numeral: 'II', title: "L'instinct humain", start: 16, rest: 23 },
+  { numeral: 'III', title: 'Au cœur de la machine', start: 32, rest: 47 },
+  { numeral: 'IV', title: 'Le duel', start: 58, rest: 74 },
+  { numeral: 'V', title: 'À vous de jouer', start: 82, rest: 99 },
 ] as const;
 
 /** The act a point of the timeline belongs to */

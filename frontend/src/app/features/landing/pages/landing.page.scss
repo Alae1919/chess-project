@@ -74,18 +74,13 @@
 .score { font: 400 13px var(--font); font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--muted); }
 
 /* I */
-.copy--hero { left: var(--edge); bottom: 17vh; width: min(52vw, 860px); }
+.copy--hero { left: var(--edge); bottom: 17vh; width: min(58vw, 1080px); }
 .copy--hero > * { animation: rise 1.6s var(--ease-spring) both; &:nth-child(1) { animation-delay: .3s; } &:nth-child(2) { animation-delay: .45s; } &:nth-child(3) { animation-delay: .9s; } }
 .hero__title {
-  font: 500 clamp(46px, 6.9vw, 124px)/.95 var(--serif); letter-spacing: -.015em; text-wrap: balance;
+  font: 500 clamp(46px, 5.7vw, 108px)/.95 var(--serif); letter-spacing: -.015em; text-wrap: balance;
   em { display: block; font-style: italic; font-weight: 400; color: var(--gold); }
 }
-.hero__play {
-  display: inline-flex; gap: 10px; margin-top: 34px; padding-bottom: 6px;
-  font: 500 12px var(--font); letter-spacing: .3em; text-transform: uppercase; color: var(--ivory);
-  border-bottom: 1px solid var(--borderh); transition: color .3s, border-color .3s, gap .3s;
-  &:hover { color: var(--gold); border-color: var(--gold); gap: 16px; }
-}
+.hero__play { gap: 14px; margin-top: 34px; padding: 17px 38px; letter-spacing: .2em; }
 @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
 
 .cue {
@@ -214,7 +209,7 @@
     left: var(--edge); right: var(--edge); width: auto; max-width: none; text-align: left;
     bottom: calc(env(safe-area-inset-bottom) + 13vh); top: auto;
   }
-  .copy--hero { bottom: calc(env(safe-area-inset-bottom) + 15vh); }
+  .copy--hero { bottom: calc(env(safe-area-inset-bottom) + 19vh); }
   .hero__title { font-size: clamp(42px, 12vw, 60px); }
   .copy--act2 .eyebrow { justify-content: flex-start; }
   .caption { margin-left: 0; font-size: 14px; }
@@ -222,6 +217,12 @@
 
   .hud--search, .hud--lines, .hud--reply { left: var(--edge); right: var(--edge); width: auto; }
   .hud--search { top: 92px; bottom: auto; }
+  /* the light squares run right behind these figures: a panel, where a soft pool of shade is not enough */
+  .hud--search::before {
+    inset: -14px -12px; border: 1px solid var(--border); border-radius: 12px;
+    background: rgba(3, 2, 1, .8);
+  }
+  .hud__note, .hud--search .score { color: var(--textd); }
   .hud__stats { gap: 30px; }
   .stat__value { font-size: 38px; }
   .hud__note { font-size: 13px; }
