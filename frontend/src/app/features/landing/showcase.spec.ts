@@ -46,9 +46,9 @@ describe('showcase formatting', () => {
   });
 
   it('groups counts and writes times', () => {
-    expect(formatCount(2119709)).toBe('2,119,709');
+    expect(formatCount(2119709)).toBe('2\u202f119\u202f709');
     expect(formatTime(92)).toBe('92 ms');
-    expect(formatTime(5995)).toBe('6.0 s');
+    expect(formatTime(5995)).toBe('6,0 s');
   });
 
   it('numbers a line from the side to move', () => {

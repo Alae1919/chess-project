@@ -9,6 +9,11 @@
     <div class="home__head" [class.home__head--saved]="selectedMode === 'saved'">
       <p class="eyebrow">{{ greeting$ | async }}</p>
       <h1 class="home__title">Choisissez <em>votre adversaire</em></h1>
+      <p class="guest-note" *ngIf="isGuest">
+        Il faut un compte pour jouer :
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/home' }">connectez-vous</a> ou
+        <a routerLink="/register">inscrivez-vous</a>. Vos réglages sont conservés.
+      </p>
     </div>
 
     <!-- The board of the photo, where the layout is too narrow for it to be the background -->

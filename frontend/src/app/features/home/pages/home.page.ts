@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // src/app/features/home/pages/home.page.ts
 // ─────────────────────────────────────────────────────────────────────────────
-import { Component, DestroyRef, HostListener, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
@@ -21,8 +21,7 @@ import { isPhoneViewport, isStudioViewport } from '../../../core/utils/viewport'
 import { AI_LEVEL_ELO, AI_LEVEL_LABELS, aiLevelLabel } from '../../../core/utils/ai-levels';
 import { BoardPrefsService } from '../../../core/services/board-prefs.service';
 import { prefetchGame } from '../../game/prefetch-game';
-
-type TimeChoice = 'blitz' | 'rapid' | 'classical';
+import { dropSetup, keepSetup, keptSetup, TimeChoice } from '../home-setup';
 
 /** Games against the AI are not timed */
 const NO_CLOCK: TimeControl = { type: 'unlimited', initialMs: 0, incrementMs: 0 };
@@ -55,7 +54,7 @@ export function resumeCard(game: Game | null, user: User | null): ResumeCard | n
   templateUrl: './home.page.html',
   styleUrls: ['./home.page.scss'],
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, OnDestroy {
   private store = inject(Store);
   private fb = inject(FormBuilder);
   private router = inject(Router);
@@ -83,6 +82,8 @@ export class HomePage implements OnInit {
   selectedTime: TimeChoice = 'blitz';
   /** The game options, open as a bottom sheet on a phone */
   setupOpen = false;
+  /** A guest pressed the start button and is on the way to the login page */
+  private starting = false;
 
   optionsForm: FormGroup = this.fb.group({
     enableUndo: [true],
@@ -117,11 +118,43 @@ export class HomePage implements OnInit {
     this.boardPrefs.effectiveMode$.pipe(take(1)).subscribe((mode) => prefetchGame(mode));
     // a guest has no saved games: asking would only earn a 401
     if (this.auth.isLoggedIn) this.store.dispatch(GameActions.loadSavedGames());
+    this.restoreSetup();
     // The "Parties" tab is this page with ?mode=saved
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (params.get('mode') === 'saved') this.selectMode('saved');
       else if (this.selectedMode === 'saved') this.selectMode('ai');
     });
+  }
+
+  ngOnDestroy(): void {
+    if (!this.isGuest) return;
+    keepSetup({
+      mode: this.selectedMode === 'saved' ? 'ai' : this.selectedMode,
+      difficulty: this.selectedDifficulty,
+      color: this.selectedColor,
+      time: this.selectedTime,
+      rules: this.optionsForm.value,
+      starting: this.starting,
+    });
+  }
+
+  /** Games belong to an account: a guest can look around and choose, not play */
+  get isGuest(): boolean {
+    return !this.auth.isLoggedIn;
+  }
+
+  /** What was chosen before signing in, back in place; a phone reopens the options, one tap from the game */
+  private restoreSetup(): void {
+    const kept = keptSetup();
+    if (!kept) return;
+    this.selectedMode = kept.mode;
+    this.selectedDifficulty = kept.difficulty;
+    this.selectedColor = kept.color;
+    this.selectedTime = kept.time;
+    this.optionsForm.patchValue(kept.rules);
+    if (this.isGuest) return;
+    dropSetup();
+    this.setupOpen = kept.starting && kept.mode !== 'online' && isPhoneViewport();
   }
 
   selectMode(mode: GameMode): void {
@@ -186,6 +219,7 @@ export class HomePage implements OnInit {
 
   /** What the start button says */
   get ctaLabel(): string {
+    if (this.isGuest && this.selectedMode !== 'saved') return 'Se connecter pour jouer';
     return { ai: 'Lancer la partie', local: 'Lancer la partie', online: 'Ouvrir le salon', saved: 'Reprendre la partie' }[this.selectedMode];
   }
 
@@ -210,7 +244,8 @@ export class HomePage implements OnInit {
       return;
     }
     // Games belong to an account: without one the request would only fail, silently
-    if (!this.auth.isLoggedIn) {
+    if (this.isGuest) {
+      this.starting = true;
       this.router.navigate(['/login'], { queryParams: { returnUrl: '/home' } });
       return;
     }
