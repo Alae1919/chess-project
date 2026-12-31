@@ -25,7 +25,7 @@ import { PromotionPickerComponent } from '../../../shared/components/promotion-p
 import { PromotionPiece } from '../../../core/utils/promotion.utils';
 import { Game, GamePlayer, Move } from '../../../core/models';
 import { SheetDragDirective } from '../../../shared/directives/sheet-drag.directive';
-import { isCompactViewport, vibrate } from '../../../core/utils/viewport';
+import { isCompactViewport, isOneColumnViewport, isSidewaysViewport, vibrate } from '../../../core/utils/viewport';
 import { aiLevelLabel } from '../../../core/utils/ai-levels';
 import { formatClock, isLowTime } from '../../../core/utils/clock.utils';
 import { PlayerStripComponent } from '../components/player-strip.component';
@@ -65,10 +65,12 @@ export const RESIGN_HOLD_MS = 1000;
 /**
  * Canvas shape of the 3D board. The tilted board is wider than it is tall, so a wide canvas
  * wastes the least on a desktop (1.5). A phone looks down on the board more steeply (see the
- * scene's `tight` option) and needs the height for it: square, upright or on its side.
+ * scene's `tight` option) and needs the height for it: square upright, and on its side, where the
+ * height is what runs out, just wide enough for the board to fill it.
  */
 export function boardAspectFor(): number {
-  return isCompactViewport() ? 1 : 1.5;
+  if (!isCompactViewport()) return 1.5;
+  return isSidewaysViewport() ? 1.34 : 1;
 }
 
 @Component({
@@ -144,7 +146,7 @@ export class GamePage implements OnInit, OnDestroy, AfterViewChecked {
   fill          = !isCompactViewport();
   safeArea: SafeArea | null = null;
   /** Wide screens: the board draws its own desk and room, and the camera can move around it. Phones keep the photo. */
-  readonly deskScene = !isCompactViewport();
+  get deskScene(): boolean { return !this.compact; }
   /** The menu of camera views over the dock */
   viewMenuOpen = false;
   readonly views: Array<{ id: DeskPreset | 'reset'; label: string }> = [
@@ -156,8 +158,8 @@ export class GamePage implements OnInit, OnDestroy, AfterViewChecked {
   /** By its template name, not its class: the class may be referred to only in the template's @defer block,
       or the 3D board (and three.js with it) would be loaded with this page */
   @ViewChild('board3d') private board3dCmp?: { setView(preset: DeskPreset | 'reset'): void };
-  /** The compact layout is in use (read when the board is created) */
-  readonly compact = isCompactViewport();
+  /** The compact layout is in use. The 3D board is built for one layout: the template makes a new one when this changes */
+  compact = isCompactViewport();
   boardFlipped  = false;
   /** Straight-down view of the 3D board; remembered between games */
   topView       = this.readViewPreference();
@@ -273,7 +275,16 @@ export class GamePage implements OnInit, OnDestroy, AfterViewChecked {
   @HostListener('window:resize')
   onResize(): void {
     this.boardAspect = boardAspectFor();
-    this.fill = !isCompactViewport();
+    const compact = isCompactViewport();
+    if (compact !== this.compact) {
+      this.compact = compact;
+      this.viewMenuOpen = false;
+      this.closeSheet();
+      this.leftOpen = this.rightOpen = !compact;
+    }
+    // one column has no tabs to open a closed panel with
+    if (isOneColumnViewport()) this.leftOpen = this.rightOpen = true;
+    this.fill = !compact;
     this.measure();
   }
 
@@ -310,8 +321,11 @@ export class GamePage implements OnInit, OnDestroy, AfterViewChecked {
         return r && r.width > 0 && r.height > 0 ? { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height } : null;
       };
       const dock = rel(this.layout.dock);
-      const avoid = [rel(this.layout.left), rel(this.layout.right), dock].filter((r): r is NonNullable<typeof r> => !!r);
-      next = { left: 0, right: 0, top: 6, bottom: dock ? Math.max(6, c.height - dock.y + 6) : 6, avoid };
+      const left = rel(this.layout.left);
+      // both panels in one column on the right: the board is centred in what is left of the window
+      const right = left && left.x > c.width / 2 ? c.width - left.x : 0;
+      const avoid = [left, rel(this.layout.right), dock].filter((r): r is NonNullable<typeof r> => !!r);
+      next = { left: 0, right, top: 6, bottom: dock ? Math.max(6, c.height - dock.y + 6) : 6, avoid };
     }
     const cur = this.safeArea;
     if (JSON.stringify(cur) === JSON.stringify(next)) return;

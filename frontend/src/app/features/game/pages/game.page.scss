@@ -74,12 +74,6 @@ $topbar-h: 52px;
   &--right-collapsed { grid-template-columns: 220px 1fr #{$collapsed-w}; }
   &--left-collapsed.game-layout--right-collapsed { grid-template-columns: #{$collapsed-w} 1fr #{$collapsed-w}; }
 
-  @media (max-width: 1024px) {
-    grid-template-columns: 200px 1fr 232px;
-    &--left-collapsed  { grid-template-columns: #{$collapsed-w} 1fr 232px; }
-    &--right-collapsed { grid-template-columns: 200px 1fr #{$collapsed-w}; }
-  }
-
   /* Phones: the board and its compact layout, no side panels */
   @include mq.compact { display: flex; flex-direction: column; }
 }
@@ -413,7 +407,7 @@ $m-chrome: 290px;
   /* 2D: whole squares, the frame slimmed down (see styles.scss) */
   .board-stage--flat {
     width: auto;
-    --sq: clamp(30px, min((100vw - 6px) / 8, (100dvh - #{$m-chrome} - 20px) / 8), 60px);
+    --sq: clamp(30px, min((100vw - 6px) / 8, (100dvh - #{$m-chrome} - 20px) / 8), 96px);
   }
 
   .status-bar { margin: 6px auto 0; }
@@ -510,7 +504,7 @@ $m-chrome: 290px;
 
 /* ══ Layouts, last so they win over the parts' own rules ═══════════════ */
 /* Upright: everything stacked around the board */
-@include mq.phone {
+@include mq.upright {
   .game-center { flex-direction: column; align-items: stretch; justify-content: flex-start; }
   .m-side { display: contents; }
 
@@ -533,7 +527,7 @@ $m-chrome: 290px;
     column-gap: 16px; align-items: stretch;
     padding: 6px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
-  .board-stage { grid-column: 1; grid-row: 1 / span 4; width: calc(100dvh - 44px - 20px - env(safe-area-inset-bottom)); }
+  .board-stage { grid-column: 1; grid-row: 1 / span 4; width: min((100dvh - 44px - 20px - env(safe-area-inset-bottom)) * var(--board-aspect, 1), 100vw - 300px); }
   .board-stage--flat { width: auto; --sq: calc((100dvh - 44px - 18px - env(safe-area-inset-bottom)) / 8); }
   app-draw-offer-banner, app-game-notice-banner, .status-bar { grid-column: 2; }
 
@@ -668,5 +662,62 @@ $m-chrome: 290px;
       > * { pointer-events: auto; }
     }
     .board-stage--fill { position: static; width: 0; height: 0; margin: 0; }
+  }
+}
+
+/* The photo behind the phone layout is bright in places: what is written over it gets a dark glass of its own */
+@include mq.compact {
+  .arena--study {
+    .m-hist, .m-hint { background: rgba(14, 10, 7, .62); backdrop-filter: blur(10px); }
+    .m-moves__num { color: #b9a98e; }
+    .m-moves { color: var(--text); }
+    app-player-strip { --strip-bg: rgba(14, 10, 7, .62); }
+  }
+}
+@include mq.phone-landscape {
+  .arena--study {
+    .m-hist { background: none; backdrop-filter: none; }
+    .m-hist__btn, .m-moves, .m-dock__btn { background: rgba(14, 10, 7, .66); border-color: rgba(230, 194, 122, .22); }
+  }
+}
+
+/* ══ One column: small windows and tablets on their side ═════════════════
+   The two panels stack on the right, the board and its dock take everything to their left. */
+$column: 300px;
+$column-gap: 16px;
+
+@include mq.one-column {
+  .game-layout, .arena--study .game-layout {
+    grid-template-columns: minmax(0, 1fr) #{$column + $column-gap}; grid-template-rows: auto minmax(0, 1fr);
+  }
+  .game-center { grid-column: 1; grid-row: 1 / -1; padding-bottom: 92px; }   /* banners stay clear of the dock */
+  .game-left, .game-right { grid-column: 2; }
+  .game-left  { grid-row: 1; }
+  .game-right { grid-row: 2; }
+  .arena--study {
+    .game-left  { margin: 6px $column-gap 0 0; max-height: none; }
+    .game-right { margin: 10px $column-gap $column-gap 0; max-height: min(420px, calc(100% - #{$column-gap + 10px})); .notation-scroll { min-height: 0; } }
+  }
+  .panel-tab { display: none; }
+
+  /* the three actions side by side, to leave the height to the moves */
+  .game-left .player-bar { padding: 10px 14px; }
+  .action-section { padding: 6px 8px; }
+  .action-section__label { display: none; }
+  .menu { flex-direction: row; }
+  .menu li { flex: 1; min-width: 0; }
+  .menu__item { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px; font-size: 14px; white-space: nowrap; }
+  .menu__half { font-size: 20px; }
+  .eval-bar { height: 44px; }
+
+  .board-stage--flat { --sq: clamp(34px, min(calc((100dvh - #{$topbar-h} - 180px) / 8), calc((100vw - #{$column + $column-gap} - 90px) / 8)), 64px); }
+
+  .dock { left: calc((100% - #{$column + $column-gap}) / 2); max-width: calc(100% - #{$column + $column-gap} - 24px); }
+}
+/* the narrowest of them: the dock's words go under their icons */
+@media (max-width: 980px) {
+  @include mq.one-column {
+    .dock { bottom: 14px; }
+    .dock__btn { flex-direction: column; justify-content: center; gap: 2px; padding: 0 12px; font-size: 14px; min-height: 48px; }
   }
 }

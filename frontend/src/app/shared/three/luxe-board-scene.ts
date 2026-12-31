@@ -1112,25 +1112,26 @@ export class LuxeBoardScene {
   }
 
   private addLabel(text: string, x: number, y: number, z: number): void {
-    const desk = this.desk;
-    const size = desk ? 128 : 64;
+    const flat = this.study; // on a table
+    const span = this.opts.tight ? 0.56 : 0.42; // larger on a phone, to be read at all
+    const size = flat ? 128 : 64;
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d')!;
     ctx.fillStyle = LOOKS_3D[this.look].label;
-    ctx.font = desk ? `600 ${size * 0.7}px "Cormorant Garamond", serif` : 'italic 500 40px "Cormorant Garamond", serif';
+    ctx.font = flat ? `600 ${size * 0.7}px "Cormorant Garamond", serif` : 'italic 500 40px "Cormorant Garamond", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, size / 2, size / 2);
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = 4;
-    if (desk) tex.colorSpace = THREE.SRGBColorSpace; // the lettering is gold, not a washed-out cream
+    if (flat) tex.colorSpace = THREE.SRGBColorSpace; // the lettering is gold, not a washed-out cream
     this.sqTextures.push(tex);
 
-    if (desk) {
-      // on the desk the letters lie on the frame, like lettering cut into it (an upright card would stand half
+    if (flat) {
+      // on a table the letters lie on the frame, like lettering cut into it (an upright card would stand half
       // inside the frame), and keep their reading direction when the board is turned for Black
-      const geo = new THREE.PlaneGeometry(0.42, 0.42);
+      const geo = new THREE.PlaneGeometry(span, span);
       geo.rotateX(-Math.PI / 2);
       this.ownedGeometries.push(geo);
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -1177,6 +1178,9 @@ export class LuxeBoardScene {
     return this.study ? 0 : BASE_PITCH;
   }
 
+  /** Phones: how far up the screen (in half heights) the tilted board is moved to sit in the middle */
+  private tiltedShift = 0;
+
   /**
    * Back the camera off until the whole frame stays inside the safe area (and clear of the panels that
    * float over it), for both the tilted and the top-down view. The frame's centre goes to the middle of
@@ -1194,8 +1198,11 @@ export class LuxeBoardScene {
     const ymax = Math.max(1 - (2 * s.top) / H - margin, 0.2);
     const cx = (xmin + xmax) / 2;
     const cy = (ymin + ymax) / 2;
-    if (Math.abs(cx) < 1e-4 && Math.abs(cy) < 1e-4) this.camera.clearViewOffset();
-    else this.camera.setViewOffset(W, H, (-cx * W) / 2, (cy * H) / 2, W, H);
+    const lookAtCentre = (x: number, y: number): void => {
+      if (Math.abs(x) < 1e-4 && Math.abs(y) < 1e-4) this.camera.clearViewOffset();
+      else this.camera.setViewOffset(W, H, (-x * W) / 2, (y * H) / 2, W, H);
+    };
+    lookAtCentre(cx, cy);
 
     // phones look down more steeply: the far ranks get taller, so a finger can find them
     const dir = this.study
@@ -1248,8 +1255,18 @@ export class LuxeBoardScene {
     for (; d < 40; d += 0.1) {
       this.camera.position.copy(target).addScaledVector(dir, d);
       this.camera.lookAt(target);
+      if (this.phoneTable) {
+        // a phone has no height to waste: the board and its pieces go to the middle of the canvas, whatever
+        // the perspective makes of them, so they can be as large as it allows
+        lookAtCentre(cx, cy);
+        this.camera.updateMatrixWorld();
+        const ys = tilted.map((p) => p.clone().project(this.camera).y);
+        this.tiltedShift = (ymin + ymax - Math.min(...ys) - Math.max(...ys)) / 2;
+        lookAtCentre(cx, cy + this.tiltedShift);
+      }
       if (fits(tilted)) break;
     }
+    lookAtCentre(cx, cy);
     this.perspPos.copy(target).addScaledVector(dir, d);
     this.deskDist = d;
 
@@ -1266,6 +1283,11 @@ export class LuxeBoardScene {
     this.topDist = top;
 
     this.applyCamera();
+  }
+
+  /** The phone layout's board on its table */
+  private get phoneTable(): boolean {
+    return this.study && !!this.opts.tight;
   }
 
   private deskOffsetVector(): THREE.Vector3 {
@@ -1286,6 +1308,8 @@ export class LuxeBoardScene {
   /** Place the camera between the tilted pose (topT = 0) and the top-down pose (topT = 1). */
   private applyCamera(): void {
     const t = this.topT;
+    // from straight above, the board is in the middle by itself
+    if (this.phoneTable) this.camera.setViewOffset(this.viewW, this.viewH, 0, (this.tiltedShift * (1 - t) * this.viewH) / 2, this.viewW, this.viewH);
     if (this.desk) this.perspPos.copy(this.target).add(this.deskOffsetVector());
     this.camera.position.lerpVectors(this.perspPos, new THREE.Vector3(0, this.topDist, 0), t);
     this.camera.up.lerpVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), t).normalize();
