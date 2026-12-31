@@ -47,15 +47,23 @@
 .line, .hero__title { text-shadow: 0 2px 30px rgba(0, 0, 0, .6); }
 .copy, .hud { position: absolute; z-index: 4; opacity: 0; visibility: hidden; }
 /* a soft pool of shade behind the words, where the footage behind them is busy */
-.copy--act2::before, .copy--act3::before, .hud--search::before, .hud--lines::before {
+.copy--act3::before, .hud--search::before {
   content: ''; position: absolute; z-index: -1; inset: -9vh -7vw; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(3, 2, 1, .62), transparent);
+  background: radial-gradient(closest-side, rgba(3, 2, 1, .88), rgba(3, 2, 1, .74) 55%, transparent);
+}
+/* on the right, pale pieces stand just behind small text: the shade runs in from the edge of the screen */
+.copy--act2::before, .hud--lines::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: -22vh calc(var(--edge) * -1) -16vh -12vw;
+  background: linear-gradient(to left, rgba(3, 2, 1, .9), rgba(3, 2, 1, .8) 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+          mask-image: linear-gradient(to bottom, #000 72%, transparent);
 }
 .copy--hero { opacity: 1; visibility: inherit; }
 
 .eyebrow {
   display: flex; align-items: center; gap: 14px; margin-bottom: 22px;
-  font: 500 11px/1.4 var(--font); letter-spacing: .34em; text-transform: uppercase; color: var(--p);
+  font: 500 12px/1.4 var(--font); letter-spacing: .3em; text-transform: uppercase; color: var(--p);
   &__rule { width: 36px; height: 1px; background: currentColor; }
 }
 
@@ -74,35 +82,31 @@
 .score { font: 400 13px var(--font); font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--muted); }
 
 /* I */
-.copy--hero { left: var(--edge); bottom: 17vh; width: min(52vw, 860px); }
+.copy--hero { left: var(--edge); bottom: 17vh; width: min(58vw, 1080px); }
 .copy--hero > * { animation: rise 1.6s var(--ease-spring) both; &:nth-child(1) { animation-delay: .3s; } &:nth-child(2) { animation-delay: .45s; } &:nth-child(3) { animation-delay: .9s; } }
 .hero__title {
-  font: 500 clamp(46px, 6.9vw, 124px)/.95 var(--serif); letter-spacing: -.015em; text-wrap: balance;
+  font: 500 clamp(46px, 5.7vw, 108px)/.95 var(--serif); letter-spacing: -.015em; text-wrap: balance;
   em { display: block; font-style: italic; font-weight: 400; color: var(--gold); }
 }
-.hero__play {
-  display: inline-flex; gap: 10px; margin-top: 34px; padding-bottom: 6px;
-  font: 500 12px var(--font); letter-spacing: .3em; text-transform: uppercase; color: var(--ivory);
-  border-bottom: 1px solid var(--borderh); transition: color .3s, border-color .3s, gap .3s;
-  &:hover { color: var(--gold); border-color: var(--gold); gap: 16px; }
-}
+.hero__play { gap: 14px; margin-top: 34px; padding: 17px 38px; letter-spacing: .2em; }
 @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
 
 .cue {
   position: absolute; z-index: 4; left: 50%; bottom: 26px; margin-left: -30px; width: 60px;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
-  font: 500 10px var(--font); letter-spacing: .36em; text-transform: uppercase; color: var(--muted);
+  font: 500 11px var(--font); letter-spacing: .3em; text-transform: uppercase; color: var(--muted);
   i { width: 1px; height: 46px; background: linear-gradient(var(--p), transparent); animation: cue 2.2s ease-in-out infinite; transform-origin: top; }
 }
 @keyframes cue { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 
-.copy--act1 { left: var(--edge); bottom: 20vh; max-width: 48vw; }
+/* narrow enough to stay clear of the king, which grows to the middle of the screen */
+.copy--act1 { left: var(--edge); bottom: 20vh; max-width: 27vw; .line { font-size: clamp(34px, 4.5vw, 78px); } }
 
 /* II */
 .copy--act2 { right: var(--edge); top: 17vh; max-width: 40vw; text-align: right; .eyebrow { justify-content: flex-end; } }
 .caption {
-  margin: 26px 0 0 auto; max-width: 36ch;
-  font: 300 15px/1.7 var(--font); color: var(--textd);
+  margin: 26px 0 0 auto; max-width: 36ch; text-wrap: balance;
+  font: 400 16px/1.65 var(--font); color: #d9ccb5;
   .san { display: block; margin-bottom: 6px; font-size: 26px; color: var(--gold); }
 }
 
@@ -112,7 +116,7 @@
 .hud { font-family: var(--font); color: var(--textd); }
 .hud__wait { font: italic 400 18px var(--serif); color: var(--muted); }
 .hud__title, .hud__label, .stat__label {
-  display: block; font: 500 10px/1.5 var(--font); letter-spacing: .3em; text-transform: uppercase; color: var(--p);
+  display: block; font: 500 11px/1.5 var(--font); letter-spacing: .24em; text-transform: uppercase; color: var(--p);
 }
 
 .hud--search { left: var(--edge); bottom: 11vh; width: min(430px, 40vw); }
@@ -129,7 +133,7 @@
 }
 .hud__best { font-size: 13px; letter-spacing: .06em; .san { margin: 0 10px; font-size: 24px; } }
 .hud__note {
-  margin-top: 14px; max-width: 40ch; font: 300 14px/1.65 var(--font); color: var(--muted);
+  margin-top: 14px; max-width: 40ch; font: 400 14px/1.65 var(--font); color: var(--textd);
   opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s;
   &--on { opacity: 1; transform: none; }
   .san { font-size: 17px; }
@@ -146,7 +150,7 @@
   &--trap .score { color: var(--engine); }
 }
 .hud--converged .lines__row:not(.lines__row--best) { opacity: .26; }
-.hud__legend { font-size: 12px; color: var(--textm); }
+.hud__legend { font-size: 12px; color: var(--muted); }
 
 /* IV */
 .copy--act4 { left: var(--edge); top: 15vh; max-width: 36vw; }
@@ -177,7 +181,7 @@
   .chapters__num { font: 500 15px var(--serif); }
   .chapters__title {
     position: absolute; bottom: 100%; right: 0; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s;
-    font: 500 10px var(--font); letter-spacing: .24em; text-transform: uppercase; white-space: nowrap; color: var(--ivory);
+    font: 500 11px var(--font); letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; color: var(--ivory);
   }
   &::after { content: ''; width: 12px; height: 1px; background: currentColor; transition: width .4s var(--ease-spring); }
   &:hover, &:focus-visible { color: var(--ivory); .chapters__title { opacity: 1; transform: none; } }
@@ -201,6 +205,16 @@
   .copy--hero > * { animation: none; }
 }
 
+/* between a phone and a desktop the board stays in the middle: smaller words, on their own shade */
+@media (min-width: 769px) and (max-width: 1180px) {
+  .copy--act1 .eyebrow { letter-spacing: .16em; }
+  .copy--act4 { max-width: 28vw; .line { font-size: 4.3vw; } }
+  .copy--act4::before, .hud--reply::before {
+    content: ''; position: absolute; z-index: -1; inset: -7vh -6vw; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(3, 2, 1, .9), rgba(3, 2, 1, .74) 60%, transparent);
+  }
+}
+
 /* ── tablets and phones ─────────────────────────────────────────────── */
 @media (max-width: 768px) {
   :host { --edge: 22px; --line-size: clamp(36px, 10.4vw, 52px); }
@@ -214,14 +228,22 @@
     left: var(--edge); right: var(--edge); width: auto; max-width: none; text-align: left;
     bottom: calc(env(safe-area-inset-bottom) + 13vh); top: auto;
   }
-  .copy--hero { bottom: calc(env(safe-area-inset-bottom) + 15vh); }
+  .copy--hero { bottom: calc(env(safe-area-inset-bottom) + 19vh); }
   .hero__title { font-size: clamp(42px, 12vw, 60px); }
+  .copy--act1 .line { font-size: var(--line-size); }
   .copy--act2 .eyebrow { justify-content: flex-start; }
+  .copy--act2::before, .hud--lines::before { display: none; }
   .caption { margin-left: 0; font-size: 14px; }
   .eyebrow { margin-bottom: 14px; letter-spacing: .26em; }
 
   .hud--search, .hud--lines, .hud--reply { left: var(--edge); right: var(--edge); width: auto; }
   .hud--search { top: 92px; bottom: auto; }
+  /* the light squares run right behind these figures: a panel, where a soft pool of shade is not enough */
+  .hud--search::before {
+    inset: -14px -12px; border: 1px solid var(--border); border-radius: 12px;
+    background: rgba(3, 2, 1, .8);
+  }
+  .hud__note, .hud--search .score { color: var(--textd); }
   .hud__stats { gap: 30px; }
   .stat__value { font-size: 38px; }
   .hud__note { font-size: 13px; }

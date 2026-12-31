@@ -1,3 +1,4 @@
+import { COMPACT_QUERY, ONE_COLUMN_QUERY, SIDEWAYS_QUERY } from '../../../core/utils/viewport';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -339,6 +340,54 @@ describe('GamePage', () => {
       fixture.detectChanges();
 
       expect(page.sheet).toBeNull();
+    });
+  });
+
+  describe('when the window is resized', () => {
+    /** Answers the page's questions about the window: which of the layouts it is in */
+    const window_ = (layout: 'wide' | 'one column' | 'upright' | 'sideways') =>
+      (window.matchMedia as jasmine.Spy).and.callFake((q: string) => ({
+        matches: q === COMPACT_QUERY ? layout === 'upright' || layout === 'sideways'
+          : q === SIDEWAYS_QUERY ? layout === 'sideways'
+          : q === ONE_COLUMN_QUERY ? layout !== 'wide' : false,
+      }));
+
+    beforeEach(() => spyOn(window, 'matchMedia'));
+
+    it('goes from the desk and its panels to the phone layout, and back with the panels open', () => {
+      window_('wide');
+      page.onResize();
+      expect(page.deskScene).toBeTrue();
+      expect(page.fill).toBeTrue();
+
+      window_('upright');
+      page.onResize();
+      expect(page.deskScene).toBeFalse();
+      expect(page.fill).toBeFalse();
+      expect(page.boardAspect).toBe(1);
+
+      window_('wide');
+      page.onResize();
+      expect(page.deskScene).toBeTrue();
+      expect(page.leftOpen && page.rightOpen).toBeTrue();
+    });
+
+    it('gives the board of a phone on its side a wider canvas', () => {
+      window_('sideways');
+      page.onResize();
+      expect(page.boardAspect).toBeGreaterThan(1);
+    });
+
+    it('keeps a panel closed in a wide window, but opens it in one column, which has no tab for it', () => {
+      window_('wide');
+      page.onResize();
+      page.leftOpen = false;
+      page.onResize();
+      expect(page.leftOpen).toBeFalse();
+
+      window_('one column');
+      page.onResize();
+      expect(page.leftOpen).toBeTrue();
     });
   });
 });

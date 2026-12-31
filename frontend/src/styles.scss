@@ -40,7 +40,7 @@
   --borderh:  rgba(201, 164, 92, .45);
   --text:     #efe6d6;
   --textd:    #b3a690;
-  --textm:    #7a6e5c;
+  --textm:    #948770;                     /* the dimmest text: still 4.5:1 on the panels */
   --radius:   3px;
   --font:     'Jost', sans-serif;
   --serif:    'Cormorant Garamond', serif;
@@ -213,7 +213,7 @@ input, select, textarea { font-family: var(--font); }
 .tag {
   display: inline-flex; align-items: center; padding: 3px 10px;
   background: transparent; border: 1px solid var(--borderh); border-radius: 1px;
-  color: var(--p); font: 500 10px var(--font); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--p); font: 500 11px var(--font); letter-spacing: .14em; text-transform: uppercase;
   white-space: nowrap;
 
   &--em   { border-color: var(--borderh); color: var(--p); }
@@ -415,7 +415,7 @@ input, select, textarea { font-family: var(--font); }
 .sq-coord { display: none; }
 
 /* Phones: no frame, the coordinates inside the squares, every pixel to the board */
-@media (max-width: 768px), (max-height: 500px) and (max-width: 1000px) and (orientation: landscape) {
+@media (max-width: 768px), (max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
   .board-wrap  { grid-template-columns: auto; }
   .coord-ranks, .coord-files { display: none; }
   .board-frame {
@@ -459,6 +459,7 @@ input, select, textarea { font-family: var(--font); }
   border-top: 1px solid rgba(201, 164, 92, .35); border-radius: 26px 26px 0 0;
   box-shadow: 0 -20px 60px rgba(0, 0, 0, .6);
   animation: sheet-up .38s var(--ease-spring) both;
+  @media (min-width: 700px) { max-width: 640px; margin: 0 auto; }   /* a tablet, or a phone on its side */
 
   &__grab {
     display: block; width: 38px; height: 4px; margin: 0 auto 4px;
@@ -541,7 +542,11 @@ input, select, textarea { font-family: var(--font); }
 }
 
 /* Grid of actions in a sheet */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.tiles {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+  > * { flex: 1 1 40%; }                       /* two by two; an odd one out takes the whole row */
+  @media (min-width: 600px) { > * { flex-basis: 0; } }   /* a tablet, or a phone on its side: all in one row */
+}
 
 .tile {
   position: relative; min-height: 72px; padding: 6px 4px;

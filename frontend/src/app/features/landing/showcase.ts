@@ -85,14 +85,14 @@ export function formatScore(s: Score | null | undefined): string {
   return (cp > 0 ? '+' : MINUS) + (Math.abs(cp) / 100).toFixed(2);
 }
 
-/** 2,119,709 */
+/** 2 119 709, with narrow no-break spaces */
 export function formatCount(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
+  return Math.round(n).toLocaleString('fr-FR');
 }
 
-/** 92 ms, 1.7 s, 6.0 s */
+/** 92 ms, 1,7 s, 6,0 s */
 export function formatTime(ms: number): string {
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
 }
 
 /** A line of moves in SAN, numbered from a FEN's move: "6. Qxg4 Nc6 7. d3" */

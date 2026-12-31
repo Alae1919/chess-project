@@ -11,17 +11,27 @@
   @media (max-width: 768px) and (max-height: 740px) { @content; }
 }
 
-/* A phone on its side: too short for the stacked layout, the board goes left */
-@mixin phone-landscape {
-  @media (max-height: 500px) and (max-width: 1000px) and (orientation: landscape) { @content; }
+/* The compact game screen held upright: a phone, or a tablet in portrait */
+@mixin upright {
+  @media (max-width: 768px), (max-width: 1100px) and (orientation: portrait) { @content; }
 }
 
-/* Either of the two: the compact game screen */
+/* A phone on its side (or any window that short): too short for the stacked layout, the board goes left */
+@mixin phone-landscape {
+  @media (max-height: 500px) and (orientation: landscape) { @content; }
+}
+
+/* Any of these: the compact game screen */
 @mixin compact {
-  @media (max-width: 768px), (max-height: 500px) and (max-width: 1000px) and (orientation: landscape) { @content; }
+  @media (max-width: 768px), (max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) { @content; }
 }
 
 /* A window with room for the side panels and the bar under the board: the opposite of `compact` */
 @mixin desktop {
-  @media (min-width: 769px) and (min-height: 501px) { @content; }
+  @media (min-width: 1101px) and (min-height: 501px), (min-width: 769px) and (min-height: 501px) and (orientation: landscape) { @content; }
+}
+
+/* A small desktop window or a tablet on its side: the two side panels share one column */
+@mixin one-column {
+  @media (min-width: 1101px) and (max-width: 1180px) and (min-height: 501px), (min-width: 769px) and (max-width: 1180px) and (min-height: 501px) and (orientation: landscape) { @content; }
 }

@@ -4,7 +4,7 @@
       <div class="auth-header">
         <span class="auth-logo">REXCHESS</span>
         <h1 class="auth-title">Rejoignez-nous</h1>
-        <p class="auth-sub">Créez votre compte pour jouer classé et sauvegarder vos parties.</p>
+        <p class="auth-sub">{{ startingGame ? 'Créez votre compte pour lancer votre partie : vos réglages sont conservés.' : 'Créez votre compte pour jouer classé et sauvegarder vos parties.' }}</p>
       </div>
   
       <div class="auth-error" *ngIf="errorMessage">

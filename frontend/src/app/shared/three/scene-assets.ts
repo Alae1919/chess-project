@@ -26,8 +26,7 @@ export const DESK_PROP_URLS = {
   books: assetUrl('assets/desk/props/books.glb'),
   mug: assetUrl('assets/desk/props/mug.glb'),
   desk: assetUrl('assets/desk/props/desk.glb'),
-  bookcase: assetUrl('assets/desk/props/bookcase.glb'),
-  person: assetUrl('assets/desk/props/person.glb'),
+  room: assetUrl('assets/desk/props/room.glb'),
   plant: assetUrl('assets/desk/props/plant.glb'),
 } as const;
 

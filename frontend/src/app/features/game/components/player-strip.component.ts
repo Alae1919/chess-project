@@ -43,7 +43,8 @@ const SYMBOLS: Record<PieceColor, Record<string, string>> = {
   `,
   styles: [`
     :host { display: block; padding: 5px 14px; }
-    .strip { display: flex; align-items: center; gap: 12px; }
+    /* --strip-bg: set by a page that puts the strip over a photo */
+    .strip { display: flex; align-items: center; gap: 12px; padding: var(--strip-pad, 0); border-radius: 15px; background: var(--strip-bg, none); }
 
     .avatar {
       width: 38px; height: 38px; flex-shrink: 0; border-radius: 11px;
@@ -73,7 +74,7 @@ const SYMBOLS: Record<PieceColor, Record<string, string>> = {
     .clock {
       min-width: 80px; height: 38px; padding: 0 10px; flex-shrink: 0; border-radius: 10px;
       display: flex; align-items: center; justify-content: flex-end; gap: 8px;
-      font: 400 22px var(--font); font-variant-numeric: tabular-nums; color: var(--textc);
+      font: 400 22px var(--font); font-variant-numeric: tabular-nums; color: var(--textd);
       background: rgba(255, 255, 255, .035); border: 1px solid rgba(201, 164, 92, .14);
       transition: background .3s, color .3s, box-shadow .3s;
     }

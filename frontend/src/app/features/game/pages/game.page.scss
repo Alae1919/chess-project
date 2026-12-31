@@ -74,12 +74,6 @@ $topbar-h: 52px;
   &--right-collapsed { grid-template-columns: 220px 1fr #{$collapsed-w}; }
   &--left-collapsed.game-layout--right-collapsed { grid-template-columns: #{$collapsed-w} 1fr #{$collapsed-w}; }
 
-  @media (max-width: 1024px) {
-    grid-template-columns: 200px 1fr 232px;
-    &--left-collapsed  { grid-template-columns: #{$collapsed-w} 1fr 232px; }
-    &--right-collapsed { grid-template-columns: 200px 1fr #{$collapsed-w}; }
-  }
-
   /* Phones: the board and its compact layout, no side panels */
   @include mq.compact { display: flex; flex-direction: column; }
 }
@@ -134,7 +128,7 @@ $topbar-h: 52px;
 
   &__info  { flex: 1; min-width: 0; }
   &__name  { font: 600 13px var(--font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &__sub   { font: 400 10px var(--font); color: var(--textm); }
+  &__sub   { font: 400 11px var(--font); color: var(--textm); }
   &__captures {
     font: 12px serif; letter-spacing: 2px; color: rgba(255, 255, 255, .45);
     min-height: 16px; margin-top: 4px; display: flex; flex-wrap: wrap;
@@ -163,7 +157,7 @@ $topbar-h: 52px;
 
 .eval-bar-labels {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
-  font: 500 9px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em;
+  font: 500 11px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em;
 }
 .eval-pos { color: var(--p); font-size: 11px; font-weight: 600; }
 .eval-neg { color: #ef4444; font-size: 11px; font-weight: 600; }
@@ -200,7 +194,7 @@ $topbar-h: 52px;
 /* Actions */
 .action-section { padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .action-section__label {
-  font: 500 9px var(--font); letter-spacing: .1em; text-transform: uppercase;
+  font: 500 11px var(--font); letter-spacing: .1em; text-transform: uppercase;
   color: var(--textm); margin-bottom: 8px;
 }
 
@@ -258,7 +252,7 @@ $topbar-h: 52px;
   &__btn {
     flex: 1; padding: 13px 0; background: transparent; border: none;
     border-bottom: 2px solid transparent; color: var(--textm);
-    font: 600 10px var(--font); letter-spacing: .12em; text-transform: uppercase; transition: all .2s;
+    font: 600 11px var(--font); letter-spacing: .12em; text-transform: uppercase; transition: all .2s;
 
     &:hover { color: var(--textd); }
     &--sel { color: var(--p); border-bottom-color: var(--p); }
@@ -269,7 +263,7 @@ $topbar-h: 52px;
   display: flex; align-items: center; gap: 8px; flex-shrink: 0;
   padding: 10px 16px; border-bottom: 1px solid var(--border);
 
-  &__label { font: 500 9px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em; }
+  &__label { font: 500 11px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em; }
   &__name  { font: 600 11px var(--font); color: var(--gold); flex: 1; text-align: right; }
 }
 
@@ -314,7 +308,7 @@ $topbar-h: 52px;
   &--me { align-items: flex-end; }
 
   &__from {
-    font: 600 9px var(--font); color: var(--p); margin-bottom: 3px; letter-spacing: .08em; text-transform: uppercase;
+    font: 600 11px var(--font); color: var(--p); margin-bottom: 3px; letter-spacing: .08em; text-transform: uppercase;
     &--me { color: var(--gold); }
   }
 
@@ -405,15 +399,12 @@ $m-chrome: 290px;
     &__sub { font-size: 12px; color: var(--textc); }
   }
 
-  /* 3D: a square canvas as wide as the screen, short of the chrome */
-  .board-stage {
-    width: min(100vw - 6px, (100dvh - #{$m-chrome} - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--board-aspect, 1));
-    align-self: center;
-  }
+  /* 3D: the canvas takes the room there is and the scene fits the board to it, so nothing is pushed off a small screen */
+  .board-stage--phone { width: 100%; min-width: 0; min-height: 0; }
   /* 2D: whole squares, the frame slimmed down (see styles.scss) */
   .board-stage--flat {
     width: auto;
-    --sq: clamp(30px, min((100vw - 6px) / 8, (100dvh - #{$m-chrome} - 20px) / 8), 60px);
+    --sq: clamp(30px, min((100vw - 6px) / 8, (100dvh - #{$m-chrome} - 20px) / 8), 96px);
   }
 
   .status-bar { margin: 6px auto 0; }
@@ -510,13 +501,15 @@ $m-chrome: 290px;
 
 /* ══ Layouts, last so they win over the parts' own rules ═══════════════ */
 /* Upright: everything stacked around the board */
-@include mq.phone {
+@include mq.upright {
   .game-center { flex-direction: column; align-items: stretch; justify-content: flex-start; }
   .m-side { display: contents; }
 
   .mp--top     { order: 1; margin-top: auto; }
+  .mp, .m-hist, .m-dock { flex-shrink: 0; }
   .m-eval      { order: 2; }
   .board-stage { order: 3; }
+  .board-stage--phone { flex: 0 1 100vw; }
   .mp--bottom  { order: 4; }
   app-draw-offer-banner, app-game-notice-banner, .status-bar, .m-hint { order: 5; align-self: center; }
   .m-hist      { order: 7; margin-top: auto; }
@@ -533,7 +526,8 @@ $m-chrome: 290px;
     column-gap: 16px; align-items: stretch;
     padding: 6px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
-  .board-stage { grid-column: 1; grid-row: 1 / span 4; width: calc(100dvh - 44px - 20px - env(safe-area-inset-bottom)); }
+  .board-stage { grid-column: 1; grid-row: 1 / span 4; }
+  .board-stage--phone { width: min((100dvh - 44px - 20px - env(safe-area-inset-bottom)) * var(--board-aspect, 1), 100vw - 300px); }
   .board-stage--flat { width: auto; --sq: calc((100dvh - 44px - 18px - env(safe-area-inset-bottom)) / 8); }
   app-draw-offer-banner, app-game-notice-banner, .status-bar { grid-column: 2; }
 
@@ -613,8 +607,12 @@ $m-chrome: 290px;
    The photo is the page's background; the canvas over it is transparent and draws the board,
    its pieces and their shadows. Swap the photo for another one (same file names) to change the room. */
 .arena--study {
-  --plate: url('../../../../assets/game/study-2000.webp');
-  @media (max-width: 1000px) { --plate: url('../../../../assets/game/study-1000.webp'); }
+  /* The desk's room (see the scene's `desk`) drawn once from the phone's own camera, without the board. So that the
+     board stays where it was drawn for, the picture is as wide as the screen and hangs from the board's middle, 27px
+     above the screen's (the bars at the top and bottom are not the same height). Seen again from another angle
+     (PHONE_ELEVATION, PHONE_FOV in luxe-board-scene.ts), the two pictures have to be drawn again. */
+  --plate: url('../../../../assets/game/phone-room.webp') center calc(50% - 27px) / max(131vw, 49dvh) auto;
+  @include mq.phone-landscape { --plate: url('../../../../assets/game/phone-room-side.webp') left center / cover; }
   background: #0b0907;
 
   &::before {
@@ -622,7 +620,7 @@ $m-chrome: 290px;
     background:
       radial-gradient(ellipse 85% 75% at 50% 52%, transparent 42%, rgba(6, 3, 1, .55) 100%),
       linear-gradient(rgba(8, 4, 2, .6), transparent 24%),
-      var(--plate) center / cover no-repeat #1a0f08;
+      var(--plate) no-repeat #1a0f08;
     transition: filter .5s ease;
   }
   /* straight down, the table of the photo is out of place: let it recede */
@@ -668,5 +666,62 @@ $m-chrome: 290px;
       > * { pointer-events: auto; }
     }
     .board-stage--fill { position: static; width: 0; height: 0; margin: 0; }
+  }
+}
+
+/* The photo behind the phone layout is bright in places: what is written over it gets a dark glass of its own */
+@include mq.compact {
+  .arena--study {
+    .m-hist, .m-hint { background: rgba(14, 10, 7, .62); backdrop-filter: blur(10px); }
+    .m-moves__num { color: #b9a98e; }
+    .m-moves { color: var(--text); }
+    app-player-strip { --strip-bg: rgba(14, 10, 7, .7); --strip-pad: 4px 5px; }
+  }
+}
+@include mq.phone-landscape {
+  .arena--study {
+    .m-hist { background: none; backdrop-filter: none; }
+    .m-hist__btn, .m-moves, .m-dock__btn { background: rgba(14, 10, 7, .66); border-color: rgba(230, 194, 122, .22); }
+  }
+}
+
+/* ══ One column: small windows and tablets on their side ═════════════════
+   The two panels stack on the right, the board and its dock take everything to their left. */
+$column: 300px;
+$column-gap: 16px;
+
+@include mq.one-column {
+  .game-layout, .arena--study .game-layout {
+    grid-template-columns: minmax(0, 1fr) #{$column + $column-gap}; grid-template-rows: auto minmax(0, 1fr);
+  }
+  .game-center { grid-column: 1; grid-row: 1 / -1; padding-bottom: 92px; }   /* banners stay clear of the dock */
+  .game-left, .game-right { grid-column: 2; }
+  .game-left  { grid-row: 1; }
+  .game-right { grid-row: 2; }
+  .arena--study {
+    .game-left  { margin: 6px $column-gap 0 0; max-height: none; }
+    .game-right { margin: 10px $column-gap $column-gap 0; max-height: min(420px, calc(100% - #{$column-gap + 10px})); .notation-scroll { min-height: 0; } }
+  }
+  .panel-tab { display: none; }
+
+  /* the three actions side by side, to leave the height to the moves */
+  .game-left .player-bar { padding: 10px 14px; }
+  .action-section { padding: 6px 8px; }
+  .action-section__label { display: none; }
+  .menu { flex-direction: row; }
+  .menu li { flex: 1; min-width: 0; }
+  .menu__item { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px; font-size: 14px; white-space: nowrap; }
+  .menu__half { font-size: 20px; }
+  .eval-bar { height: 44px; }
+
+  .board-stage--flat { --sq: clamp(34px, min(calc((100dvh - #{$topbar-h} - 180px) / 8), calc((100vw - #{$column + $column-gap} - 90px) / 8)), 64px); }
+
+  .dock { left: calc((100% - #{$column + $column-gap}) / 2); max-width: calc(100% - #{$column + $column-gap} - 24px); }
+}
+/* the narrowest of them: the dock's words go under their icons */
+@media (max-width: 980px) {
+  @include mq.one-column {
+    .dock { bottom: 14px; }
+    .dock__btn { flex-direction: column; justify-content: center; gap: 2px; padding: 0 12px; font-size: 14px; min-height: 48px; }
   }
 }

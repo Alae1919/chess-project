@@ -4,7 +4,7 @@
       <div class="auth-header">
         <span class="auth-logo">REXCHESS</span>
         <h1 class="auth-title">Bon retour</h1>
-        <p class="auth-sub">Connectez-vous pour reprendre la partie.</p>
+        <p class="auth-sub">{{ startingGame ? 'Connectez-vous pour lancer votre partie : vos réglages sont conservés.' : 'Connectez-vous pour reprendre la partie.' }}</p>
       </div>
   
       <div class="auth-error" *ngIf="errorMessage">

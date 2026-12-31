@@ -80,7 +80,7 @@
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
 
-  &__lbl { font-size: .68rem; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; display: block; }
+  &__lbl { font-size: .75rem; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; display: block; }
 }
 
 /* Layout helpers */
@@ -99,7 +99,7 @@
   &__result {
     width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: .65rem; font-weight: 700;
+    font-size: .75rem; font-weight: 700;
 
     &--win  { background: rgba(82,183,136,.15); color: var(--em3); border: 1px solid var(--em2); }
     &--loss { background: rgba(192,57,43,.15);  color: #E74C3C;   border: 1px solid rgba(192,57,43,.28); }
@@ -108,7 +108,7 @@
 
   &__info  { flex: 1; min-width: 0; }
   &__opp   { font-size: .82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &__meta  { font-size: .7rem; color: var(--text3); margin-top: 1px; }
+  &__meta  { font-size: .75rem; color: var(--text3); margin-top: 1px; }
 
   &__elo { font-size: .76rem; font-weight: 500; flex-shrink: 0; }
   &__elo--pos { color: var(--em3); }
@@ -127,10 +127,10 @@
   &--done { border-color: rgba(82,183,136,.3); background: var(--em-glow); }
 
   &__icon { font-size: 1.5rem; margin-bottom: 5px; }
-  &__name { font-size: .68rem; color: var(--text3); line-height: 1.35; }
+  &__name { font-size: .75rem; color: var(--text3); line-height: 1.35; }
   .achievement--done &__name { color: var(--em3); }
 
-  &__progress { font-size: .62rem; color: var(--text3); margin-top: 3px; }
+  &__progress { font-size: .75rem; color: var(--text3); margin-top: 3px; }
   &__bar { height: 3px; background: var(--bg3); border-radius: 2px; margin-top: 5px; overflow: hidden; }
   &__bar-fill { height: 100%; background: var(--em3); border-radius: 2px; }
 }
@@ -143,7 +143,7 @@
   padding: 10px 0; border-bottom: 1px solid rgba(82,183,136,.06);
   &:last-child { border-bottom: none; }
   &__label { font-size: .84rem; color: var(--text2); }
-  &__hint  { font-size: .7rem; color: var(--text3); margin-top: 2px; }
+  &__hint  { font-size: .75rem; color: var(--text3); margin-top: 2px; }
 }
 
 .setting-select {
@@ -165,7 +165,7 @@
   border-radius: var(--radius-md); padding: 20px 22px;
 
   &__title {
-    font-size: .67rem; letter-spacing: .16em; text-transform: uppercase;
+    font-size: .75rem; letter-spacing: .16em; text-transform: uppercase;
     color: #E74C3C; margin-bottom: 14px;
   }
 }
@@ -175,7 +175,7 @@
   padding: 9px 0; border-bottom: 1px solid rgba(192,57,43,.08);
   &:last-child { border-bottom: none; }
   &__label { font-size: .83rem; color: var(--text2); }
-  &__hint  { font-size: .7rem; color: var(--text3); margin-top: 2px; }
+  &__hint  { font-size: .75rem; color: var(--text3); margin-top: 2px; }
 }
 
 .empty-state { font-size: .82rem; color: var(--text3); padding: 12px 0; }
@@ -228,7 +228,7 @@
   .stat-card {
     padding: 10px 14px; text-align: left; border-radius: 14px;
     &__val { font-size: 28px; line-height: 1; }
-    &__lbl { margin-top: 4px; font-size: 10.5px; color: var(--textc); }
+    &__lbl { margin-top: 4px; font-size: 12px; color: var(--textc); }
   }
 
   .panel { padding: 16px; border-radius: 16px; }
