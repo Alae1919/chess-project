@@ -54,6 +54,12 @@ const BASE_PITCH = -0.24;
 const PERSP_TARGET = new THREE.Vector3(0, -0.3, 0.3);
 /** The study: the board lies flat on a table, seen from this far above the table (rad), looking at this point */
 const STUDY_ELEVATION = 0.64;
+/** Phones look down more steeply: the far ranks get taller, so a finger can find them. Upright there is height to spare */
+const PHONE_ELEVATION = { upright: 1.13, sideways: 0.95 };
+/** An upright phone: how far past the screen's sides the board's bare frame may go (the squares and letters stay on) */
+const PHONE_BLEED = 0.1;
+/** Phones: a longer lens than the desk's 56°, from further away, so the far ranks stay nearly as wide as the near ones */
+const PHONE_FOV = 34;
 /** Pieces drawn a little bigger in the study: the squares are seen from further away */
 const STUDY_PIECE_SIZE = 1.18;
 const STUDY_TARGET = new THREE.Vector3(0, 0.25, 0.1);
@@ -344,7 +350,7 @@ export class LuxeBoardScene {
 
     this.look = opts.look ?? 'marble-gold';
     this.mats = makeLuxeMaterials(LOOKS_3D[this.look]);
-    this.camera = new THREE.PerspectiveCamera(this.study ? 56 : 46, width / height, 0.01, 100);
+    this.camera = new THREE.PerspectiveCamera(this.study ? (opts.tight ? PHONE_FOV : 56) : 46, width / height, 0.01, 100);
     this.envTexture = this.study ? this.buildStudyLighting() : this.buildLighting();
     this.scene.add(this.boardGroup);
     if (this.study) this.buildTable();
@@ -1058,7 +1064,7 @@ export class LuxeBoardScene {
 
     const frameMat = new THREE.MeshPhysicalMaterial({ map: tex.frame, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 });
     // beside a lamp a mirror varnish shows one white spot: a satin one keeps the letters readable
-    if (this.desk) Object.assign(frameMat, { roughness: 0.45, specularIntensity: 0.4, clearcoat: 0.16, clearcoatRoughness: 0.25 });
+    if (this.study) Object.assign(frameMat, { roughness: 0.45, specularIntensity: 0.4, clearcoat: 0.16, clearcoatRoughness: 0.25 });
     this.ownedMaterials.push(frameMat);
     this.boardMaterials.push(frameMat);
     const frame = buildFrame(frameMat, 0.1, 4.02, 4.92);
@@ -1091,6 +1097,8 @@ export class LuxeBoardScene {
         tx.anisotropy = maxAniso; // the squares are seen at a slant
         this.sqTextures.push(tx);
         const mat = new THREE.MeshPhysicalMaterial({ map: tx, color: 0xffffff, roughness: 0.16, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.06 });
+        // from as high as a phone looks, a mirror varnish shows the lamp as a pale veil over the near squares
+        if (this.phoneTable) Object.assign(mat, { roughness: 0.4, clearcoat: 0.25, clearcoatRoughness: 0.3 });
         this.ownedMaterials.push(mat);
         this.boardMaterials.push(mat);
         const mesh = new THREE.Mesh(squareGeo, mat);
@@ -1198,6 +1206,7 @@ export class LuxeBoardScene {
     const ymax = Math.max(1 - (2 * s.top) / H - margin, 0.2);
     const cx = (xmin + xmax) / 2;
     const cy = (ymin + ymax) / 2;
+    const bleed = this.phoneTable && H >= W * 0.85 ? PHONE_BLEED : 0;
     const lookAtCentre = (x: number, y: number): void => {
       if (Math.abs(x) < 1e-4 && Math.abs(y) < 1e-4) this.camera.clearViewOffset();
       else this.camera.setViewOffset(W, H, (-x * W) / 2, (y * H) / 2, W, H);
@@ -1236,7 +1245,7 @@ export class LuxeBoardScene {
       const v = new THREE.Vector3();
       return pts.every((p) => {
         v.copy(p).project(this.camera);
-        if (v.x < xmin || v.x > xmax || v.y < ymin || v.y > ymax) return false;
+        if (v.x < xmin - bleed || v.x > xmax + bleed || v.y < ymin || v.y > ymax) return false;
         const px = (v.x * 0.5 + 0.5) * W;
         const py = (0.5 - v.y * 0.5) * H;
         return !avoid.some((r) => px > r.x - 10 && px < r.x + r.w + 10 && py > r.y - 10 && py < r.y + r.h + 10);
@@ -1297,7 +1306,8 @@ export class LuxeBoardScene {
 
   /** Phones look down more steeply: the far ranks get taller, so a finger can find them */
   private get studyElevation(): number {
-    return this.opts.tight ? 0.95 : this.desk ? DESK_HOME.elev : STUDY_ELEVATION;
+    if (this.opts.tight) return this.viewH >= this.viewW * 0.85 ? PHONE_ELEVATION.upright : PHONE_ELEVATION.sideways;
+    return this.desk ? DESK_HOME.elev : STUDY_ELEVATION;
   }
 
   /** Height of the tallest piece's top, where the far ranks reach (the study fits the pieces as well as the frame) */

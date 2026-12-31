@@ -44,7 +44,7 @@ const SYMBOLS: Record<PieceColor, Record<string, string>> = {
   styles: [`
     :host { display: block; padding: 5px 14px; }
     /* --strip-bg: set by a page that puts the strip over a photo */
-    .strip { display: flex; align-items: center; gap: 12px; border-radius: 14px; background: var(--strip-bg, none); }
+    .strip { display: flex; align-items: center; gap: 12px; padding: var(--strip-pad, 0); border-radius: 15px; background: var(--strip-bg, none); }
 
     .avatar {
       width: 38px; height: 38px; flex-shrink: 0; border-radius: 11px;

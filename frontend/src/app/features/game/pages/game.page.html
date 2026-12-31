@@ -161,7 +161,7 @@
     <!-- ── BOARD CENTER ───────────────────────────────────────────── -->
     <div class="game-center">
       <ng-container *ngIf="boardView$ | async as bv">
-        <div class="board-stage" [class.board-stage--flat]="bv.mode === '2d'" [class.board-stage--fill]="fill && bv.mode === '3d'" [style.--board-aspect]="boardAspect">
+        <div class="board-stage" [class.board-stage--flat]="bv.mode === '2d'" [class.board-stage--fill]="fill && bv.mode === '3d'" [class.board-stage--phone]="compact && bv.mode === '3d'" [style.--board-aspect]="boardAspect">
           @if (bv.mode === '3d') {
             <!-- its own chunk, with three.js: a player on the flat board never downloads them -->
             @defer (on immediate) {
@@ -169,7 +169,7 @@
               @for (phone of [compact]; track phone) {
                 <app-chess-board-3d #board3d
                   [interactive]="true" [aspect]="boardAspect" [tight]="phone" [flipped]="boardFlipped"
-                  [fill]="fill" [environment]="phone ? 'study' : 'desk'" [safeArea]="safeArea"
+                  [fill]="true" [environment]="phone ? 'study' : 'desk'" [safeArea]="safeArea"
                   [look]="bv.prefs.style3d" [topView]="topView" (topViewChange)="setTopView($event)" />
               }
             }

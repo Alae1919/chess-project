@@ -542,7 +542,11 @@ input, select, textarea { font-family: var(--font); }
 }
 
 /* Grid of actions in a sheet */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.tiles {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+  > * { flex: 1 1 40%; }                       /* two by two; an odd one out takes the whole row */
+  @media (min-width: 600px) { > * { flex-basis: 0; } }   /* a tablet, or a phone on its side: all in one row */
+}
 
 .tile {
   position: relative; min-height: 72px; padding: 6px 4px;

@@ -399,11 +399,8 @@ $m-chrome: 290px;
     &__sub { font-size: 12px; color: var(--textc); }
   }
 
-  /* 3D: a square canvas as wide as the screen, short of the chrome */
-  .board-stage {
-    width: min(100vw - 6px, (100dvh - #{$m-chrome} - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--board-aspect, 1));
-    align-self: center;
-  }
+  /* 3D: the canvas takes the room there is and the scene fits the board to it, so nothing is pushed off a small screen */
+  .board-stage--phone { width: 100%; min-width: 0; min-height: 0; }
   /* 2D: whole squares, the frame slimmed down (see styles.scss) */
   .board-stage--flat {
     width: auto;
@@ -509,8 +506,10 @@ $m-chrome: 290px;
   .m-side { display: contents; }
 
   .mp--top     { order: 1; margin-top: auto; }
+  .mp, .m-hist, .m-dock { flex-shrink: 0; }
   .m-eval      { order: 2; }
   .board-stage { order: 3; }
+  .board-stage--phone { flex: 0 1 100vw; }
   .mp--bottom  { order: 4; }
   app-draw-offer-banner, app-game-notice-banner, .status-bar, .m-hint { order: 5; align-self: center; }
   .m-hist      { order: 7; margin-top: auto; }
@@ -527,7 +526,8 @@ $m-chrome: 290px;
     column-gap: 16px; align-items: stretch;
     padding: 6px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
-  .board-stage { grid-column: 1; grid-row: 1 / span 4; width: min((100dvh - 44px - 20px - env(safe-area-inset-bottom)) * var(--board-aspect, 1), 100vw - 300px); }
+  .board-stage { grid-column: 1; grid-row: 1 / span 4; }
+  .board-stage--phone { width: min((100dvh - 44px - 20px - env(safe-area-inset-bottom)) * var(--board-aspect, 1), 100vw - 300px); }
   .board-stage--flat { width: auto; --sq: calc((100dvh - 44px - 18px - env(safe-area-inset-bottom)) / 8); }
   app-draw-offer-banner, app-game-notice-banner, .status-bar { grid-column: 2; }
 
@@ -607,8 +607,12 @@ $m-chrome: 290px;
    The photo is the page's background; the canvas over it is transparent and draws the board,
    its pieces and their shadows. Swap the photo for another one (same file names) to change the room. */
 .arena--study {
-  --plate: url('../../../../assets/game/study-2000.webp');
-  @media (max-width: 1000px) { --plate: url('../../../../assets/game/study-1000.webp'); }
+  /* The desk's room (see the scene's `desk`) drawn once from the phone's own camera, without the board. So that the
+     board stays where it was drawn for, the picture is as wide as the screen and hangs from the board's middle, 27px
+     above the screen's (the bars at the top and bottom are not the same height). Seen again from another angle
+     (PHONE_ELEVATION, PHONE_FOV in luxe-board-scene.ts), the two pictures have to be drawn again. */
+  --plate: url('../../../../assets/game/phone-room.webp') center calc(50% - 27px) / max(131vw, 49dvh) auto;
+  @include mq.phone-landscape { --plate: url('../../../../assets/game/phone-room-side.webp') left center / cover; }
   background: #0b0907;
 
   &::before {
@@ -616,7 +620,7 @@ $m-chrome: 290px;
     background:
       radial-gradient(ellipse 85% 75% at 50% 52%, transparent 42%, rgba(6, 3, 1, .55) 100%),
       linear-gradient(rgba(8, 4, 2, .6), transparent 24%),
-      var(--plate) center / cover no-repeat #1a0f08;
+      var(--plate) no-repeat #1a0f08;
     transition: filter .5s ease;
   }
   /* straight down, the table of the photo is out of place: let it recede */
@@ -671,7 +675,7 @@ $m-chrome: 290px;
     .m-hist, .m-hint { background: rgba(14, 10, 7, .62); backdrop-filter: blur(10px); }
     .m-moves__num { color: #b9a98e; }
     .m-moves { color: var(--text); }
-    app-player-strip { --strip-bg: rgba(14, 10, 7, .62); }
+    app-player-strip { --strip-bg: rgba(14, 10, 7, .7); --strip-pad: 4px 5px; }
   }
 }
 @include mq.phone-landscape {
