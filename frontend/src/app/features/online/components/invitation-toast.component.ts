@@ -11,53 +11,56 @@ import { GameInvitation } from '../../../core/models';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="invitation-toasts" *ngIf="invitations.length > 0">
-      <div class="invitation-toast" *ngFor="let inv of invitations">
+    <div class="invitation-toasts" *ngIf="invitations.length > 0" role="region" aria-label="Invitations">
+      <div class="invitation-toast" *ngFor="let inv of invitations" role="alertdialog" [attr.aria-label]="inv.inviterUsername + ' vous défie'">
+        <div class="toast-eyebrow">Invitation</div>
         <div class="toast-header">
           <span class="challenger">{{ inv.inviterUsername }}</span>
-          <span class="label"> challenges you!</span>
+          <span class="label"> vous défie</span>
         </div>
         <div class="toast-details">
           {{ formatTimeControl(inv.timeControlType, inv.timeControlInitialMs) }}
         </div>
         <div class="toast-timer" [class.urgent]="getSecondsLeft(inv) < 30">
-          Expires in {{ getSecondsLeft(inv) }}s
+          Expire dans {{ getSecondsLeft(inv) }} s
         </div>
         <div class="toast-actions">
-          <button class="btn-accept" [disabled]="isResponding(inv)" (click)="accept(inv)">Accept</button>
-          <button class="btn-decline" [disabled]="isResponding(inv)" (click)="decline(inv)">Decline</button>
+          <button class="btn-accept" [disabled]="isResponding(inv)" (click)="accept(inv)">Accepter</button>
+          <button class="btn-decline" [disabled]="isResponding(inv)" (click)="decline(inv)">Refuser</button>
         </div>
       </div>
     </div>
   `,
+  // The app's Luxe palette (styles.scss): onyx sheet, gold accent, Jost / Cormorant.
   styles: [`
     .invitation-toasts {
       position: fixed; bottom: 24px; right: 24px; z-index: 9999;
       display: flex; flex-direction: column; gap: 12px;
     }
     .invitation-toast {
-      background: #252a3d; border: 1px solid #4a6fa5; border-radius: 12px;
-      padding: 16px 20px; width: 280px; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      background: var(--surface-sheet); border: 1px solid var(--borderh); border-radius: var(--radius-md);
+      padding: 18px 20px; width: 300px; box-shadow: var(--pg), 0 18px 48px rgba(0, 0, 0, .55);
+      font-family: var(--font);
     }
-    .toast-header { font-size: 14px; color: #e0e6f0; margin-bottom: 6px; }
-    .challenger { font-weight: 700; color: #6ab0ff; }
-    .label { color: #c0c8d8; }
-    .toast-details { font-size: 13px; color: #8892a4; margin-bottom: 4px; }
-    .toast-timer { font-size: 12px; color: #8892a4; margin-bottom: 12px; }
-    .toast-timer.urgent { color: #f87171; }
+    .toast-eyebrow {
+      font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--p); margin-bottom: 6px;
+    }
+    .toast-header { font: 500 22px/1.2 var(--serif); color: var(--text); margin-bottom: 6px; }
+    .challenger { color: var(--gold2); }
+    .label { color: var(--text); font-style: italic; }
+    .toast-details { font-size: 13px; color: var(--textd); margin-bottom: 4px; }
+    .toast-timer { font-size: 12px; color: var(--textc); margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+    .toast-timer.urgent { color: #e74c3c; }
     .toast-actions { display: flex; gap: 8px; }
-    .btn-accept {
-      flex: 1; padding: 8px; border-radius: 6px; border: none;
-      background: #4a6fa5; color: #fff; font-size: 13px; cursor: pointer;
-      transition: background 0.15s;
+    .btn-accept, .btn-decline {
+      flex: 1; padding: 10px 8px; border-radius: 2px; cursor: pointer;
+      font: 500 12px var(--font); letter-spacing: .14em; text-transform: uppercase; transition: all .2s;
     }
-    .btn-accept:hover { background: #5a82c0; }
-    .btn-decline {
-      flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #3a3f52;
-      background: transparent; color: #8892a4; font-size: 13px; cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-decline:hover { background: #1e2130; }
+    .btn-accept { border: none; background: var(--gold-grad); color: #140f08; box-shadow: var(--pg); }
+    .btn-accept:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-decline { border: 1px solid var(--borderh); background: transparent; color: var(--text); }
+    .btn-decline:hover:not(:disabled) { background: var(--pd); border-color: var(--p); color: var(--p); }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
   `],
 })
@@ -102,9 +105,11 @@ export class InvitationToastComponent implements OnInit, OnDestroy {
     return Math.max(0, Math.round((new Date(inv.expiresAt).getTime() - this.now) / 1000));
   }
 
+  /** "Blitz · 5′", with the cadence names the lobby uses */
   formatTimeControl(type: string, initialMs: number): string {
-    const minutes = Math.round(initialMs / 60_000);
-    return `${type.charAt(0).toUpperCase() + type.slice(1)} · ${minutes}min`;
+    const names: Record<string, string> = { blitz: 'Blitz', rapid: 'Rapide', classical: 'Classique', unlimited: 'Sans limite' };
+    const name = names[type] ?? type.charAt(0).toUpperCase() + type.slice(1);
+    return type === 'unlimited' ? name : `${name} · ${Math.round(initialMs / 60_000)}′`;
   }
 
   accept(inv: GameInvitation): void {
