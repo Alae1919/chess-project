@@ -1,11 +1,9 @@
 import bpy,bmesh,math
 from block import *
-def man(z=-16.5):
+def man(z=-12.55):
   o=person(z);bpy.context.view_layer.update();me=o.data;o.name='man'
   me.transform(o.matrix_world);o.matrix_world.identity()
   B=bmesh.new();B.from_mesh(me)
-  bmesh.ops.delete(B,geom=[f for f in B.faces if max(v.co.z for v in f.verts)<T-3.5],context='FACES')
-  # the back of the chair and what faces away can never be seen (the camera turns 15 degrees either way)
   B.faces.ensure_lookup_table()
   bmesh.ops.remove_doubles(B,verts=B.verts,dist=.0005)
   B.to_mesh(me);B.free()
@@ -31,8 +29,12 @@ def man(z=-16.5):
   skin=M('MULTIPLY',step(r,.05,.13),step(ratio,1.15,1.3))
   px=N.new('ShaderNodeTexCoord');pq=N.new('ShaderNodeSeparateXYZ');L.new(px.outputs['Object'],pq.inputs[0])
   side=step(M('ABSOLUTE',M('ADD',pq.outputs[0],1)),8.3,8.7)
+  side=M('MULTIPLY',side,M('SUBTRACT',1,step(r,.2,.3)))  # out there only the hand on the armrest is that bright
   skin=M('MULTIPLY',skin,M('SUBTRACT',1,side))
-  leather=M('MULTIPLY',M('MAXIMUM',side,step(ratio,1.15,1.32)),M('SUBTRACT',1,skin))
+  # his other wrist and its bracelet, on the armrest: the picture alone reads as leather there
+  dw=N.new('ShaderNodeVectorMath');dw.operation='DISTANCE';L.new(px.outputs['Object'],dw.inputs[0]);dw.inputs[1].default_value=(5.65,-z-1.95,-.75)
+  skin=M('MAXIMUM',skin,M('SUBTRACT',1,step(dw.outputs['Value'],1.0,1.5)))
+  leather=M('MULTIPLY',M('MAXIMUM',side,M('MULTIPLY',step(ratio,1.15,1.32),step(r,.012,.03))),M('SUBTRACT',1,skin))
   cloth=M('SUBTRACT',1,M('MAXIMUM',skin,leather))
   tc=N.new('ShaderNodeTexCoord');P=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Object'],P.inputs[0]);x,y_,zz=P.outputs
   # herringbone tweed: slanted threads that change direction every few millimetres, and flecks

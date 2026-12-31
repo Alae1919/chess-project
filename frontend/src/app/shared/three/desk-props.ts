@@ -3,13 +3,14 @@
 // about 4.5 cm). A model that does not load is left out; the desk is complete without it.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { outlineOf, Spot } from './desk-footprint';
 import { DESK_PROP_URLS } from './scene-assets';
 
 export interface DeskProp {
   id: 'lamp' | 'books' | 'mug' | 'desk' | 'room' | 'plant';
   url: string;
-  /** Size on the desk, in units: its height, or (for a low spread of things) the longer side of its footprint; `tall` then sets its height apart */
-  size: { height: number } | { width: number; tall?: number };
+  /** Size on the desk, in units: its height, or (for a low spread of things) the longer side of its footprint; `tall` and `deep` then set its height and its depth (z) apart */
+  size: { height: number } | { width: number; tall?: number; deep?: number };
   /** Where the middle of its base stands on the desk (x, z) */
   at: [number, number];
   /** Turn about the vertical (rad) */
@@ -26,6 +27,8 @@ export interface DeskProp {
   rise?: number;
   /** It is the desk itself: its flat top, not its base, is level with the desk top, and the desk's wood is laid on that top */
   hangs?: boolean;
+  /** How far from its middle its base reaches, where something else lies on the desk too (a lamp's cord): for its contact shadow */
+  foot?: number;
   /** Left for right, so that two copies of a model do not look alike */
   mirror?: boolean;
   /** A piece of the room behind the desk: seen, but it neither casts nor takes the desk's shadows */
@@ -42,8 +45,10 @@ export interface DeskProp {
  * picture, and not across the board. The mug (10 cm and its coaster, 12 cm across) stands near the player on the right,
  * its knight turned towards the board and its handle towards the player, as in the picture.
  *
- * Everything stands at its real size on one floor. The desk is a 2.4 m executive desk, 76 cm high (its far edge at
- * z = -13.6); its front, with the knee hole, faces whoever sits behind it.
+ * Everything stands at its real size on one floor. The desk is 1.5 m wide, 90 cm deep and 75 cm high (its far edge at z = -9.6), small
+ * enough for its corners to be in view: a wider one was mostly bare wood. Its front, with the knee hole, faces whoever sits
+ * behind it. Its size and place are also in tools/desk-assets/room/block.py, for its shadow on the floor and the man's
+ * place behind it: change both, and bake the room again.
  *
  * The room is one file: the opponent in his wing chair (his head 1.33 m above the floor) and the bookcases against the wall
  * behind him. The light of the study is already in its pictures, computed with its shadows and reflections as seen from
@@ -52,20 +57,21 @@ export interface DeskProp {
  * On the left of the board the plant is in the bottom corner of the picture, as in the reference, and the lamp stands
  * beside the board, behind it. Near the camera the picture is narrow, so the left edge of the desk is about 7 units
  * from the board's middle there: both lean out of the picture, the lamp's shade under the left-hand panel on a window
- * 1500 px wide, and in view on a wider one. The books are on the desk, a few units in from its far edge (at the edge
- * their back half hung in the air).
+ * 1500 px wide, and in view on a wider one. The books are on the desk, clear of its far edge and of the board.
  */
 export const DESK_PROPS: DeskProp[] = [
-  { id: 'desk', url: DESK_PROP_URLS.desk, size: { width: 54, tall: 16.7 }, at: [0, 3.8], turn: Math.PI, hangs: true, set: true },
+  { id: 'desk', url: DESK_PROP_URLS.desk, size: { width: 34, tall: 16.7, deep: 20 }, at: [0, 0.35], turn: Math.PI, hangs: true, set: true },
   { id: 'room', url: DESK_PROP_URLS.room, size: { width: 104 }, at: [0, 0], turn: 0, set: true, baked: true },
-  { id: 'lamp', url: DESK_PROP_URLS.lamp, size: { height: 6 }, at: [-7.6, -0.6], turn: Math.PI, axis: [0.3, 1], flame: 0.74 },
-  { id: 'books', url: DESK_PROP_URLS.books, size: { width: 8 }, at: [8.8, -5.2], turn: -0.5 },
+  { id: 'lamp', url: DESK_PROP_URLS.lamp, size: { height: 6 }, at: [-7.6, -0.6], turn: Math.PI, axis: [0.3, 1], foot: 1.15, flame: 0.74 },
+  { id: 'books', url: DESK_PROP_URLS.books, size: { width: 6.6 }, at: [9.6, -4.4], turn: -0.5 },
   { id: 'mug', url: DESK_PROP_URLS.mug, size: { height: 2.1 }, at: [7.7, 2.7], turn: -0.35, axis: [0, 0.06] },
-  { id: 'plant', url: DESK_PROP_URLS.plant, size: { height: 4.2 }, at: [-6.7, 4.4], turn: 0, glow: 0.35 },
+  { id: 'plant', url: DESK_PROP_URLS.plant, size: { height: 3.8 }, at: [-7.3, 3.7], turn: 0, glow: 0.2 },
 ];
 
 /** The flat top of a desk, as a rectangle on the desk's own plane: x and z, in the frame of the prop's group */
 export interface FlatTop {
+  /** Around the top, corners cut or not */
+  outline: Spot[];
   x0: number;
   x1: number;
   z0: number;
@@ -159,7 +165,9 @@ export function standOnBase(
   model.scale.x *= flip;
   const ky = 'tall' in spec.size && spec.size.tall ? spec.size.tall / size.y : k;
   model.scale.y *= ky / k;
-  model.position.set(-centre.x * k * flip, -box.min.y * ky, -centre.z * k);
+  const kz = 'deep' in spec.size && spec.size.deep ? spec.size.deep / size.z : k;
+  model.scale.z *= kz / k;
+  model.position.set(-centre.x * k * flip, -box.min.y * ky, -centre.z * kz);
   model.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -197,6 +205,7 @@ export function standOnBase(
 export function flatTop(object: THREE.Object3D, height: number): FlatTop | null {
   object.updateWorldMatrix(true, true);
   const level = new THREE.Box3().setFromObject(object).max.y - height * 0.003;
+  const on: Spot[] = [];
   const top = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
@@ -209,13 +218,14 @@ export function flatTop(object: THREE.Object3D, height: number): FlatTop | null 
       p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld);
       if (p.y < level) continue;
       if (normals && n.fromBufferAttribute(normals, i).transformDirection(mesh.matrixWorld).y < 0.95) continue;
+      on.push([p.x, p.z]);
       top.x0 = Math.min(top.x0, p.x);
       top.x1 = Math.max(top.x1, p.x);
       top.z0 = Math.min(top.z0, p.z);
       top.z1 = Math.max(top.z1, p.z);
     }
   });
-  return top.x1 > top.x0 && top.z1 > top.z0 ? top : null;
+  return top.x1 > top.x0 && top.z1 > top.z0 ? { ...top, outline: outlineOf(on) } : null;
 }
 
 /** The box around the vertices of the model between heights `lo` and `hi` (in the model's own units, as placed in the file) */

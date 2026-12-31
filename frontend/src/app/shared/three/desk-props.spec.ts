@@ -30,13 +30,15 @@ describe('standing a model on the desk', () => {
     expect(Math.max(size.x, size.z)).toBeCloseTo(7, 6);
   });
 
-  it('gives it a height of its own when asked: the desk is a table\'s height, whatever its model\'s', () => {
-    const { object, height } = standOnBase(model(), { size: { width: 7, tall: 3 }, turn: 0 });
+  it('gives it a height and a depth of its own when asked: the desk is a table\'s size, whatever its model\'s', () => {
+    const { object, height } = standOnBase(model(), { size: { width: 7, tall: 3, deep: 2 }, turn: 0 });
     const box = new THREE.Box3().setFromObject(object);
     const size = box.getSize(new THREE.Vector3());
     expect(height).toBeCloseTo(3, 6);
     expect(size.y).toBeCloseTo(3, 6);
-    expect(Math.max(size.x, size.z)).toBeCloseTo(7, 6);
+    expect(size.x).toBeCloseTo(7, 6);
+    expect(size.z).toBeCloseTo(2, 6);
+    expect(box.getCenter(new THREE.Vector3()).z).toBeCloseTo(0, 6);
     expect(box.min.y).toBeCloseTo(0, 6);
   });
 

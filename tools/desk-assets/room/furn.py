@@ -148,5 +148,46 @@ def shader(n,rough,metal,kind):
     col=mix(gf,col,(.75,.47,.16,1));L.new(gf,q.inputs['Metallic'])
   L.new(col,q.inputs['Base Color']);return m
 def room():
-  w=mat('wall',(.045,.028,.02),.8);o=[box(-85,85,F,F+62,-46,-45.2,w)]
-  fm=mat('floor',(.1,.04,.016),.35);o.append(box(-85,85,F-1,F,-46,40,fm));return o
+  w=mat('wall',(.045,.028,.02),.8);return [box(-85,85,F,F+62,-46,-45.2,w),box(-85,85,F-1.2,F-.2,-46,40,mat('under',(.1,.04,.016),.35))]
+def floor():
+  """The parquet and the rug that a high camera sees behind and beside the desk: one plane, x -75..75, z -38..18"""
+  bpy.ops.mesh.primitive_plane_add(size=1,location=b(0,F,-10));o=bpy.context.object;o.scale=(150,56,1);bpy.ops.object.transform_apply(scale=True,location=True)
+  m=mat('floor',(.1,.04,.016),.32);N=m.node_tree.nodes;L=m.node_tree.links;q=N['Principled BSDF'];tc=N.new('ShaderNodeTexCoord')
+  def M(op,*v):
+    k=N.new('ShaderNodeMath');k.operation=op
+    for i,x in enumerate(v):
+      if hasattr(x,'node'):L.new(x,k.inputs[i])
+      else:k.inputs[i].default_value=x
+    return k.outputs[0]
+  def mix(f,x,y):
+    k=N.new('ShaderNodeMix');k.data_type='RGBA'
+    for v,i in((f,0),(x,6),(y,7)):
+      if hasattr(v,'node'):L.new(v,k.inputs[i])
+      else:k.inputs[i].default_value=v
+    return k.outputs[2]
+  p=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Object'],p.inputs[0]);x,y,_=p.outputs
+  br=N.new('ShaderNodeTexBrick');L.new(tc.outputs['Object'],br.inputs[0])
+  for k,v in{'Scale':1,'Brick Width':16,'Row Height':2.2,'Mortar Size':.035,'Bias':0}.items():br.inputs[k].default_value=v
+  br.inputs['Color1'].default_value=(.15,.062,.026,1);br.inputs['Color2'].default_value=(.075,.03,.013,1);br.inputs['Mortar'].default_value=(.01,.004,.002,1)
+  mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(.35,5,1);L.new(tc.outputs['Object'],mp.inputs[0]);n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=1.2;n.inputs['Detail'].default_value=8;L.new(mp.outputs[0],n.inputs[0])
+  wood=mix(M('MULTIPLY',n.outputs[0],.55),br.outputs[0],(.03,.012,.005,1))
+  # the rug: d is the distance in from its edge
+  d=M('MINIMUM',M('SUBTRACT',33,M('ABSOLUTE',x)),M('SUBTRACT',18,M('ABSOLUTE',M('SUBTRACT',y,15))))
+  def motif(size,ground,colours):
+    """Diamonds one inside the other, repeated every `size` units, every other row shifted by half: (from, to, colour)"""
+    out=ground
+    for sh in(0,.5):
+      u,v=[M('ABSOLUTE',M('SUBTRACT',M('FRACT',M('ADD',M('DIVIDE',c,size),sh)),.5)) for c in(x,y)]
+      r=M('ADD',u,v)
+      for lo,hi,c in colours:out=mix(M('MULTIPLY',M('GREATER_THAN',r,lo),M('LESS_THAN',r,hi)),out,c)
+    return out
+  gold=(.3,.17,.065,1);navy=(.018,.026,.05,1);cream=(.36,.27,.16,1);red=(.12,.012,.012,1);dark=(.05,.006,.008,1)
+  field=motif(4.4,red,((.32,.36,gold),(.2,.28,navy),(.1,.17,gold),(-1,.06,cream)))
+  border=motif(2.2,navy,((.3,.37,red),(.12,.24,gold),(-1,.08,dark)))
+  band=lambda lo,hi:M('MULTIPLY',M('GREATER_THAN',d,lo),M('LESS_THAN',d,hi))
+  rug=mix(M('LESS_THAN',d,3.4),field,border)
+  for lo,hi in((.45,.7),(3.2,3.5)):rug=mix(band(lo,hi),rug,(.42,.25,.1,1))
+  pile=N.new('ShaderNodeTexNoise');pile.inputs['Scale'].default_value=9;pile.inputs['Detail'].default_value=8;L.new(tc.outputs['Object'],pile.inputs[0])
+  rug=mix(M('MULTIPLY',pile.outputs[0],.9),rug,(.02,.008,.006,1))
+  on=M('GREATER_THAN',d,0);L.new(mix(on,wood,rug),q.inputs['Base Color']);L.new(M('ADD',.32,M('MULTIPLY',on,.6)),q.inputs['Roughness'])
+  o.data.materials.clear();o.data.materials.append(m);o.name='floor';return o

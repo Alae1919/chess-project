@@ -9,6 +9,7 @@ import { fitSquare, hasPhotoWoods, loadPhotoWoods, LOOKS_3D, lookTextures, photo
 import { DESK_HOME, DESK_PRESETS, DeskPreset, DeskView, deskOffset, easeView, nudge, orbitDrag, panDrag, sameView, zoomBy } from './desk-camera';
 import { DESK_PROPS, disposeProp, loadDeskProps, LoadedProp } from './desk-props';
 import { buildDesk, DESK_WOOD_URL, DeskParts, loadPicture, loadRoomLight, roomLight, standInRoomLight } from './desk-environment';
+import { contactShadow } from './desk-footprint';
 import { easeFor, framesIn } from './frame-step';
 
 const LETTER: Record<PieceType, PieceLetter> = {
@@ -966,7 +967,14 @@ export class LuxeBoardScene {
     if (!p.spec.baked) p.object.position.set(x, y, z);
     this.scene.add(p.object);
     this.deskProps.push(p.object);
-    if (p.top) this.deskParts?.fit({ x0: x + p.top.x0, x1: x + p.top.x1, z0: z + p.top.z0, z1: z + p.top.z1 });
+    if (p.top) {
+      const { x0, x1, z0, z1, outline } = p.top;
+      this.deskParts?.fit({ x0: x + x0, x1: x + x1, z0: z + z0, z1: z + z1, outline: outline.map(([ox, oz]) => [x + ox, z + oz]) });
+    }
+    if (!p.spec.set) {
+      const shade = contactShadow(p.object, 0.006 - (p.spec.rise ?? 0), p.spec.foot);
+      if (shade) p.object.add(shade);
+    }
     if (p.spec.id !== 'lamp') return;
 
     const flame = new THREE.Vector3(p.spec.at[0], TABLE_Y + p.height * (p.spec.flame ?? 0.72), p.spec.at[1]);
