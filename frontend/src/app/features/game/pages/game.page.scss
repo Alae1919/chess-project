@@ -128,7 +128,7 @@ $topbar-h: 52px;
 
   &__info  { flex: 1; min-width: 0; }
   &__name  { font: 600 13px var(--font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &__sub   { font: 400 10px var(--font); color: var(--textm); }
+  &__sub   { font: 400 11px var(--font); color: var(--textm); }
   &__captures {
     font: 12px serif; letter-spacing: 2px; color: rgba(255, 255, 255, .45);
     min-height: 16px; margin-top: 4px; display: flex; flex-wrap: wrap;
@@ -157,7 +157,7 @@ $topbar-h: 52px;
 
 .eval-bar-labels {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
-  font: 500 9px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em;
+  font: 500 11px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em;
 }
 .eval-pos { color: var(--p); font-size: 11px; font-weight: 600; }
 .eval-neg { color: #ef4444; font-size: 11px; font-weight: 600; }
@@ -194,7 +194,7 @@ $topbar-h: 52px;
 /* Actions */
 .action-section { padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .action-section__label {
-  font: 500 9px var(--font); letter-spacing: .1em; text-transform: uppercase;
+  font: 500 11px var(--font); letter-spacing: .1em; text-transform: uppercase;
   color: var(--textm); margin-bottom: 8px;
 }
 
@@ -252,7 +252,7 @@ $topbar-h: 52px;
   &__btn {
     flex: 1; padding: 13px 0; background: transparent; border: none;
     border-bottom: 2px solid transparent; color: var(--textm);
-    font: 600 10px var(--font); letter-spacing: .12em; text-transform: uppercase; transition: all .2s;
+    font: 600 11px var(--font); letter-spacing: .12em; text-transform: uppercase; transition: all .2s;
 
     &:hover { color: var(--textd); }
     &--sel { color: var(--p); border-bottom-color: var(--p); }
@@ -263,7 +263,7 @@ $topbar-h: 52px;
   display: flex; align-items: center; gap: 8px; flex-shrink: 0;
   padding: 10px 16px; border-bottom: 1px solid var(--border);
 
-  &__label { font: 500 9px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em; }
+  &__label { font: 500 11px var(--font); color: var(--textm); text-transform: uppercase; letter-spacing: .1em; }
   &__name  { font: 600 11px var(--font); color: var(--gold); flex: 1; text-align: right; }
 }
 
@@ -308,7 +308,7 @@ $topbar-h: 52px;
   &--me { align-items: flex-end; }
 
   &__from {
-    font: 600 9px var(--font); color: var(--p); margin-bottom: 3px; letter-spacing: .08em; text-transform: uppercase;
+    font: 600 11px var(--font); color: var(--p); margin-bottom: 3px; letter-spacing: .08em; text-transform: uppercase;
     &--me { color: var(--gold); }
   }
 

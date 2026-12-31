@@ -25,9 +25,6 @@ import { map } from 'rxjs';
       </div>
       <div class="nav__right">
         <ng-container *ngIf="user$ | async as user; else guestTpl">
-          <button type="button" class="nav__notif" aria-label="Notifications">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></svg>
-          </button>
           <a class="nav__avatar" routerLink="/account" [title]="user.username" aria-label="Mon compte">
             {{ user.username.slice(0, 2).toUpperCase() }}
           </a>

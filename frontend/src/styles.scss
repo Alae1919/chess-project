@@ -40,7 +40,7 @@
   --borderh:  rgba(201, 164, 92, .45);
   --text:     #efe6d6;
   --textd:    #b3a690;
-  --textm:    #7a6e5c;
+  --textm:    #948770;                     /* the dimmest text: still 4.5:1 on the panels */
   --radius:   3px;
   --font:     'Jost', sans-serif;
   --serif:    'Cormorant Garamond', serif;
@@ -213,7 +213,7 @@ input, select, textarea { font-family: var(--font); }
 .tag {
   display: inline-flex; align-items: center; padding: 3px 10px;
   background: transparent; border: 1px solid var(--borderh); border-radius: 1px;
-  color: var(--p); font: 500 10px var(--font); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--p); font: 500 11px var(--font); letter-spacing: .14em; text-transform: uppercase;
   white-space: nowrap;
 
   &--em   { border-color: var(--borderh); color: var(--p); }

@@ -6,6 +6,7 @@ import { GameActions } from '../../../store/game/game.actions';
 import { initialGameState } from '../../../store/game/game.state';
 import { SavedGame, User } from '../../../core/models';
 import { makeGame } from '../../../testing/game-fixtures';
+import { dropSetup, keptSetup } from '../home-setup';
 import { HomePage, resumeCard } from './home.page';
 
 describe('HomePage', () => {
@@ -16,7 +17,10 @@ describe('HomePage', () => {
   let navigate: jasmine.Spy;
   let loggedIn: boolean;
 
+  afterEach(() => dropSetup());
+
   beforeEach(() => {
+    dropSetup();
     loggedIn = true;
     TestBed.configureTestingModule({
       imports: [HomePage],
@@ -56,6 +60,51 @@ describe('HomePage', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/home' } });
     expect(dispatch).not.toHaveBeenCalledWith(jasmine.objectContaining({ type: GameActions.createGame.type }));
+  });
+
+  describe('as a guest', () => {
+    const text = (): string => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    it('is told an account is needed before choosing anything, and by the start button', () => {
+      loggedIn = false;
+      fixture.detectChanges();
+
+      expect(text()).toContain('Il faut un compte pour jouer');
+      expect(page.ctaLabel).toBe('Se connecter pour jouer');
+    });
+
+    it('says nothing of it to someone signed in', () => {
+      expect(text()).not.toContain('Il faut un compte pour jouer');
+      expect(page.ctaLabel).toBe('Lancer la partie');
+    });
+
+    it('finds the chosen settings again after signing in, once', () => {
+      loggedIn = false;
+      page.selectMode('local');
+      page.selectDifficulty(5);
+      page.selectColor('black');
+      page.selectTime('rapid');
+      page.toggleRule('confirmMoves');
+      page.startGame();
+      fixture.destroy();
+      expect(keptSetup()?.starting).toBeTrue();
+
+      loggedIn = true;
+      const back = TestBed.createComponent(HomePage);
+      back.detectChanges();
+
+      const p = back.componentInstance;
+      expect([p.selectedMode, p.selectedDifficulty, p.selectedColor, p.selectedTime]).toEqual(['local', 5, 'black', 'rapid']);
+      expect(p.optionsForm.value.confirmMoves).toBeTrue();
+      expect(keptSetup()).toBeNull();
+    });
+
+    it('ignores kept settings the lobby does not offer', () => {
+      sessionStorage.setItem('rexchess.setup', '{"mode":"ai","difficulty":42}');
+      expect(keptSetup()).toBeNull();
+      sessionStorage.setItem('rexchess.setup', 'not json');
+      expect(keptSetup()).toBeNull();
+    });
   });
 
   it('goes to the lobby for an online game', () => {
