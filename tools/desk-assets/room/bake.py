@@ -6,12 +6,12 @@ os.makedirs(OUT,exist_ok=True);what=sys.argv[-2];q=float(sys.argv[-1])
 table=desk();p=mm.man();w=mm.watch((-4.75,11.8,3.95),(.7,0,.7),(-.35,-1,.45),1.3);f=furn.build();ro=furn.room();fl=furn.floor()
 box(-4.97,4.97,T,0,-4.97,4.97,mat('b',(.4,.2,.08)))
 def lights():
-  light('lamp','POINT',(-7.6,4,-.6),2600,(1,.66,.36),.5)
+  light('lamp','POINT',(-8.2,3.4,-2.4),2600,(1,.66,.36),.5)
   light('key','AREA',(-16,24,-8),15000,(1,.76,.52),9,(-2,0,-16))
   for x in(-34,-12,14,36): light('s','AREA',(x,F+46,-28),5200,(1,.68,.4),6,(x,F+20,-39))
   light('rim','AREA',(16,10,-27),2500,(1,.62,.35),5,(0,4,-14))
 lights();setup(24,1440)
-home=cam('home',.56,0,12.6,-10);S.camera=home
+home=cam('home',.56,0,10.6,-10);S.camera=home
 def join(os):
   bpy.ops.object.select_all(action='DESELECT')
   for o in os:o.select_set(True)
@@ -24,10 +24,11 @@ for o in w:
 p=join([p]+w)
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
 # where the game's camera can be (desk-camera.ts, DESK_LIMITS), and on its way to the view from straight above
-cams=[b(px+math.sin(y)*math.cos(e)*d,.25+math.sin(e)*d,-.9+pz+math.cos(y)*math.cos(e)*d)
-  for y in(-.27,0,.27) for e in(.44,.6,.8,1.,1.2) for d in(10,16) for px,pz in((0,0),(1.6 if y>0 else -1.6,1),(-1.6 if y>0 else 1.6,-1))]
+cams=[b(px+math.sin(y)*math.cos(e)*d,.25+math.sin(e)*d,.1+pz+math.cos(y)*math.cos(e)*d)
+  for y in(-.27,0,.27) for e in(.44,.6,.8,1.,1.2) for d in(9,15) for px,pz in((0,0),(1.6 if y>0 else -1.6,1),(-1.6 if y>0 else 1.6,-1))]
 cams+=[b(0,h,z) for h in(11,15,20) for z in(.5,2,4)]
 edge=max((table.matrix_world@v.co).y for v in table.data.vertices)
+ends=[f((table.matrix_world@v.co).x for v in table.data.vertices) for f in(min,max)]
 def cull(o):
   me=o.data;keep=[]
   for f in me.polygons:
@@ -39,7 +40,7 @@ def cull(o):
       for x in pts:
         d=x-cp;L=d.length;h=S.ray_cast(dg,cp,d/L,distance=L-.03)
         # what the desk hides only just, near its edge, is kept: the game's desk and camera are not this scene's to a hair
-        if not h[0] or (h[4].name==table.name and (abs(h[1].x)>15 or h[1].y>edge-2)):ok=True;break
+        if not h[0] or (h[4].name==table.name and (h[1].x<ends[0]+2 or h[1].x>ends[1]-2 or h[1].y>edge-2)):ok=True;break
       if ok:break
     keep.append(ok)
   import bmesh;B=bmesh.new();B.from_mesh(me);B.faces.ensure_lookup_table()

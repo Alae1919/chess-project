@@ -55,10 +55,8 @@ const PERSP_TARGET = new THREE.Vector3(0, -0.3, 0.3);
 /** The study: the board lies flat on a table, seen from this far above the table (rad), looking at this point */
 const STUDY_ELEVATION = 0.64;
 /** Pieces drawn a little bigger in the study: the squares are seen from further away */
-const STUDY_PIECE_SIZE = 1.1;
+const STUDY_PIECE_SIZE = 1.18;
 const STUDY_TARGET = new THREE.Vector3(0, 0.25, 0.1);
-/** The desk view looks a little past the board's middle, which leaves room above it for the opponent */
-const DESK_TARGET = new THREE.Vector3(0, 0.25, -0.9);
 /** Underside of the board's frame: the height of the table it stands on */
 const TABLE_Y = -0.47;
 /** The study's key light: up and to the left in the tilted view, swung out and lower in the top view */
@@ -1165,13 +1163,13 @@ export class LuxeBoardScene {
 
   /** What the camera looks at in the tilted view, before the desk view shifts it */
   private get baseTarget(): THREE.Vector3 {
-    return this.desk ? DESK_TARGET : this.study ? STUDY_TARGET : PERSP_TARGET;
+    return this.study ? STUDY_TARGET : PERSP_TARGET;
   }
 
   /** What the camera looks at in the tilted view: the desk view may have shifted it over the desk */
   private get target(): THREE.Vector3 {
     if (!this.desk) return this.baseTarget;
-    return this.deskTarget.set(DESK_TARGET.x + this.deskView.panX, DESK_TARGET.y, DESK_TARGET.z + this.deskView.panZ);
+    return this.deskTarget.set(STUDY_TARGET.x + this.deskView.panX, STUDY_TARGET.y, STUDY_TARGET.z + this.deskView.panZ);
   }
 
   /** How far the board is tilted towards the viewer at rest (the study's board lies flat on its table) */

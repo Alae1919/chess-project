@@ -10,7 +10,7 @@ import { DESK_ROOM_LIGHT_URL, DESK_WOOD_URL } from './scene-assets';
 export { DESK_ROOM_LIGHT_URL, DESK_WOOD_URL };
 
 /** The desk top, in board units (1 unit is about 4.5 cm): sides, the edge nearest the player, and the far edge behind the board */
-const DESK = { halfWidth: 17, near: 10.3, far: -9.6 };
+const DESK = { halfWidth: 14, near: 10.3, far: -9.6 };
 /** How deep the dark falloff along the far edge goes: the desk sinks into the shadow of whoever sits behind it */
 const FALLOFF_DEPTH = 3;
 /** What one copy of the wood picture covers: the picture is a plank 1.1 m wide */

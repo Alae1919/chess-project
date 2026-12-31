@@ -41,12 +41,13 @@ export interface DeskProp {
 
 /**
  * What is on the desk, as in the reference picture: the lamp on the left, the books on the right (both behind the board).
- * The lamp's cord leaves its base towards +x in the file: turned half way round it runs off to the left, as in the
- * picture, and not across the board. The mug (10 cm and its coaster, 12 cm across) stands near the player on the right,
- * its knight turned towards the board and its handle towards the player, as in the picture.
+ * The lamp's cord leaves its base towards +x in the file: turned round it runs back and to the left, over the
+ * desk and not across the board nor past the desk's end. The mug stands near the player on the right, its knight turned
+ * towards the board and its handle towards the player, as in the picture.
  *
- * Everything stands at its real size on one floor. The desk is 1.5 m wide, 90 cm deep and 75 cm high (its far edge at z = -9.6), small
- * enough for its corners to be in view: a wider one was mostly bare wood. Its front, with the knee hole, faces whoever sits
+ * Everything stands at its real size on one floor. The desk is 1.25 m wide, 90 cm deep and 75 cm high (its far edge at
+ * z = -9.6), small enough for its corners to be in view: a wider one was mostly bare wood. It ends sooner on the left, beside the lamp and the
+ * plant, than on the right, where the books and the mug take more room. Its front, with the knee hole, faces whoever sits
  * behind it. Its size and place are also in tools/desk-assets/room/block.py, for its shadow on the floor and the man's
  * place behind it: change both, and bake the room again.
  *
@@ -54,18 +55,17 @@ export interface DeskProp {
  * behind him. The light of the study is already in its pictures, computed with its shadows and reflections as seen from
  * the player's seat (tools/desk-assets/room/), so it is drawn as it is, without the scene's lamps.
  *
- * On the left of the board the plant is in the bottom corner of the picture, as in the reference, and the lamp stands
- * beside the board, behind it. Near the camera the picture is narrow, so the left edge of the desk is about 7 units
- * from the board's middle there: both lean out of the picture, the lamp's shade under the left-hand panel on a window
- * 1500 px wide, and in view on a wider one. The books are on the desk, clear of its far edge and of the board.
+ * On the left of the board the lamp stands beside its far ranks and the plant beside its near ones, both short enough to be
+ * whole in the picture on a wide window; on one 1500 px wide the left-hand panel covers most of the lamp.
+ * The books are on the desk, clear of its far edge and of the board.
  */
 export const DESK_PROPS: DeskProp[] = [
-  { id: 'desk', url: DESK_PROP_URLS.desk, size: { width: 34, tall: 16.7, deep: 20 }, at: [0, 0.35], turn: Math.PI, hangs: true, set: true },
+  { id: 'desk', url: DESK_PROP_URLS.desk, size: { width: 28, tall: 16.7, deep: 20 }, at: [1.5, 0.35], turn: Math.PI, hangs: true, set: true },
   { id: 'room', url: DESK_PROP_URLS.room, size: { width: 104 }, at: [0, 0], turn: 0, set: true, baked: true },
-  { id: 'lamp', url: DESK_PROP_URLS.lamp, size: { height: 6 }, at: [-7.6, -0.6], turn: Math.PI, axis: [0.3, 1], foot: 1.15, flame: 0.74 },
+  { id: 'lamp', url: DESK_PROP_URLS.lamp, size: { height: 5.1 }, at: [-8.2, -2.4], turn: Math.PI - 1.3, axis: [0.3, 1], foot: 1, flame: 0.74 },
   { id: 'books', url: DESK_PROP_URLS.books, size: { width: 6.6 }, at: [9.6, -4.4], turn: -0.5 },
-  { id: 'mug', url: DESK_PROP_URLS.mug, size: { height: 2.1 }, at: [7.7, 2.7], turn: -0.35, axis: [0, 0.06] },
-  { id: 'plant', url: DESK_PROP_URLS.plant, size: { height: 3.8 }, at: [-7.3, 3.7], turn: 0, glow: 0.2 },
+  { id: 'mug', url: DESK_PROP_URLS.mug, size: { height: 1.9 }, at: [7.5, 2.1], turn: -0.35, axis: [0, 0.06] },
+  { id: 'plant', url: DESK_PROP_URLS.plant, size: { height: 3.1 }, at: [-7.7, 2.2], turn: 0, glow: 0.2 },
 ];
 
 /** The flat top of a desk, as a rectangle on the desk's own plane: x and z, in the frame of the prop's group */
