@@ -356,6 +356,13 @@ $plate-ratio: 1.3395;
   .options-panel__notice:empty { display: none; }
 }
 
+/* wider than tall: the banner is kept low and the modes go two by two, so that they are on screen from the start */
+@media (min-width: 769px) and (max-width: 1180px) and (orientation: landscape) {
+  .home__window { aspect-ratio: auto; height: 42vh; background-size: cover; background-position: 50% 45%; }
+  .mode-list { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 769px) and (max-width: 1180px) and (max-height: 500px) { .home__window { display: none; } }
+
 /* Phones: the list of modes; tapping one opens its options in a bottom sheet */
 @include mq.phone {
   /* no stacking context here: the sheet must rise above the tab bar */
