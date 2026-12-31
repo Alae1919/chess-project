@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Style3D } from '../../core/models';
 import { LOOKS_3D } from './board-looks';
 import { DESK_PROPS, forgetDeskModels } from './desk-props';
+import { DESK_HOME } from './desk-camera';
 import { initialSquares, isWebGLAvailable, LuxeBoardScene } from './luxe-board-scene';
 import { disposeLuxeMaterials, makeLuxeMaterials } from './luxe-pieces';
 import { DESK_PROP_URLS } from './scene-assets';
@@ -94,10 +95,10 @@ describe('LuxeBoardScene', () => {
       scene.setView('side');
       expect(goal().yaw).toBeGreaterThan(0);
       scene.setView('low');
-      expect(goal().elev).toBeLessThan(0.64);
+      expect(goal().elev).toBeLessThan(DESK_HOME.elev);
       scene.setView('reset');
       expect(goal().yaw).toBe(0);
-      expect(goal().elev).toBeCloseTo(0.64, 9);
+      expect(goal().elev).toBeCloseTo(DESK_HOME.elev, 9);
       scene.dispose();
     });
 

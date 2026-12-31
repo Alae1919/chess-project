@@ -26,8 +26,8 @@ export const DESK_LIMITS = {
   panZ: 1.0,
 };
 
-/** The view of the reference picture: straight on, about 37° above the desk */
-export const DESK_HOME: Readonly<DeskView> = { yaw: 0, elev: 0.64, zoom: 1, panX: 0, panZ: 0 };
+/** The view of the reference picture: straight on, about 32° above the desk, low enough to see who sits behind it */
+export const DESK_HOME: Readonly<DeskView> = { yaw: 0, elev: 0.56, zoom: 1, panX: 0, panZ: 0 };
 
 export type DeskPreset = 'player' | 'low' | 'side' | 'overhead';
 
@@ -35,7 +35,7 @@ export type DeskPreset = 'player' | 'low' | 'side' | 'overhead';
 export const DESK_PRESETS: Record<Exclude<DeskPreset, 'overhead'>, DeskView> = {
   player: { ...DESK_HOME },
   low: { yaw: 0, elev: DESK_LIMITS.elevMin, zoom: 0.9, panX: 0, panZ: 0.2 },
-  side: { yaw: DESK_LIMITS.yaw, elev: 0.55, zoom: 1, panX: 0, panZ: 0 },
+  side: { yaw: DESK_LIMITS.yaw, elev: 0.5, zoom: 1, panX: 0, panZ: 0 },
 };
 
 /** Radians of turn per pixel dragged, and of rise per pixel dragged */

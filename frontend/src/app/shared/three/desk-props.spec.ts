@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DESK_PROPS, disposeProp, flatTop, forgetDeskModels, loadDeskProps, standOnBase } from './desk-props';
+import { asBaked, DESK_PROPS, disposeProp, flatTop, forgetDeskModels, loadDeskProps, standOnBase } from './desk-props';
 
 /** A model as a file would give it: any size, any place, any units */
 const model = (): THREE.Object3D => {
@@ -28,6 +28,16 @@ describe('standing a model on the desk', () => {
     const { object } = standOnBase(model(), { size: { width: 7 }, turn: 0 });
     const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
     expect(Math.max(size.x, size.z)).toBeCloseTo(7, 6);
+  });
+
+  it('gives it a height of its own when asked: the desk is a table\'s height, whatever its model\'s', () => {
+    const { object, height } = standOnBase(model(), { size: { width: 7, tall: 3 }, turn: 0 });
+    const box = new THREE.Box3().setFromObject(object);
+    const size = box.getSize(new THREE.Vector3());
+    expect(height).toBeCloseTo(3, 6);
+    expect(size.y).toBeCloseTo(3, 6);
+    expect(Math.max(size.x, size.z)).toBeCloseTo(7, 6);
+    expect(box.min.y).toBeCloseTo(0, 6);
   });
 
   it('turns it about its own middle, which stays where it was', () => {
@@ -156,6 +166,19 @@ describe('standing a model on the desk', () => {
       expect(mat.emissive.r).toBeGreaterThan(mat.emissive.b);
     });
 
+    it('is drawn as its pictures are, where it was modelled, when its light is baked into them', () => {
+      const root = model();
+      const mesh = root.children[0] as THREE.Mesh;
+      const own = mesh.material as THREE.MeshPhysicalMaterial;
+      own.map = new THREE.Texture();
+      const before = new THREE.Box3().setFromObject(root);
+      const { object } = asBaked(root);
+      expect(new THREE.Box3().setFromObject(object).equals(before)).toBeTrue();
+      expect((mesh.material as THREE.Material as THREE.MeshBasicMaterial).isMeshBasicMaterial).toBeTrue();
+      expect((mesh.material as unknown as THREE.MeshBasicMaterial).map).toBe(own.map);
+      expect(mesh.castShadow || mesh.receiveShadow).toBeFalse();
+    });
+
     it('does not glow without being asked to, or without a picture to glow with', () => {
       const root = model();
       standOnBase(root, { size: { height: 10 }, turn: 0 });
@@ -200,7 +223,7 @@ describe('loading the props', () => {
     const first = await loadDeskProps();
     const second = await loadDeskProps();
 
-    expect(load).toHaveBeenCalledTimes(new Set(DESK_PROPS.map((p) => p.url)).size); // the two bookcases are one file
+    expect(load).toHaveBeenCalledTimes(new Set(DESK_PROPS.map((p) => p.url)).size);
     expect(first.length).toBe(DESK_PROPS.length);
     expect(second[0].object).not.toBe(first[0].object);
     const mesh = (o: THREE.Object3D) => { let m: THREE.Mesh | undefined; o.traverse((c) => { if ((c as THREE.Mesh).isMesh) m ??= c as THREE.Mesh; }); return m!; };

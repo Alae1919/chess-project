@@ -6,10 +6,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DESK_PROP_URLS } from './scene-assets';
 
 export interface DeskProp {
-  id: 'lamp' | 'books' | 'mug' | 'desk' | 'bookcase-left' | 'bookcase-right' | 'person' | 'plant';
+  id: 'lamp' | 'books' | 'mug' | 'desk' | 'room' | 'plant';
   url: string;
-  /** Size on the desk, in units: its height, or (for a low spread of things) the longer side of its footprint */
-  size: { height: number } | { width: number };
+  /** Size on the desk, in units: its height, or (for a low spread of things) the longer side of its footprint; `tall` then sets its height apart */
+  size: { height: number } | { width: number; tall?: number };
   /** Where the middle of its base stands on the desk (x, z) */
   at: [number, number];
   /** Turn about the vertical (rad) */
@@ -32,6 +32,8 @@ export interface DeskProp {
   set?: boolean;
   /** The lamps do not reach it, so it lights itself: this much of its own picture, in a warm tone, added to what it reflects */
   glow?: number;
+  /** Its light is already in its pictures, and it is modelled in the scene's own units and place: drawn as it is */
+  baked?: boolean;
 }
 
 /**
@@ -40,14 +42,12 @@ export interface DeskProp {
  * picture, and not across the board. The mug (10 cm and its coaster, 12 cm across) stands near the player on the right,
  * its knight turned towards the board and its handle towards the player, as in the picture.
  *
- * The desk is a 2.4 m executive desk whose far edge stays where the flat desk's was (z = -10); its front, with the
- * knee hole, faces whoever sits behind it. Two bookcases stand against the wall behind that seat. The camera looks
- * down at the board, so over the desk's far edge it sees only a band of the room, from the desk's height to a little
- * above the board's: the bookcases are sunk (negative `rise`) until their shelves, not their cupboards, fill that band.
+ * Everything stands at its real size on one floor. The desk is a 2.4 m executive desk, 76 cm high (its far edge at
+ * z = -13.6); its front, with the knee hole, faces whoever sits behind it.
  *
- * The opponent sits behind the desk in his wing chair, chin on his hand (one model, life size: a seated man 1.2 m tall).
- * Sunk the same way, until the band frames him from the nose down, as in the reference picture: with the camera raised
- * or lowered the band moves over him, so the lower poses show his face.
+ * The room is one file: the opponent in his wing chair (his head 1.33 m above the floor) and the bookcases against the wall
+ * behind him. The light of the study is already in its pictures, computed with its shadows and reflections as seen from
+ * the player's seat (tools/desk-assets/room/), so it is drawn as it is, without the scene's lamps.
  *
  * On the left of the board the plant is in the bottom corner of the picture, as in the reference, and the lamp stands
  * beside the board, behind it. Near the camera the picture is narrow, so the left edge of the desk is about 7 units
@@ -56,13 +56,11 @@ export interface DeskProp {
  * their back half hung in the air).
  */
 export const DESK_PROPS: DeskProp[] = [
-  { id: 'desk', url: DESK_PROP_URLS.desk, size: { width: 54 }, at: [0, 3.8], turn: Math.PI, hangs: true, set: true },
-  { id: 'bookcase-left', url: DESK_PROP_URLS.bookcase, size: { width: 50 }, at: [-25, -36], turn: 0, rise: -27, set: true, glow: 0.45 },
-  { id: 'bookcase-right', url: DESK_PROP_URLS.bookcase, size: { width: 50 }, at: [25, -36], turn: 0, rise: -27, mirror: true, set: true, glow: 0.45 },
+  { id: 'desk', url: DESK_PROP_URLS.desk, size: { width: 54, tall: 16.7 }, at: [0, 3.8], turn: Math.PI, hangs: true, set: true },
+  { id: 'room', url: DESK_PROP_URLS.room, size: { width: 104 }, at: [0, 0], turn: 0, set: true, baked: true },
   { id: 'lamp', url: DESK_PROP_URLS.lamp, size: { height: 6 }, at: [-7.6, -0.6], turn: Math.PI, axis: [0.3, 1], flame: 0.74 },
   { id: 'books', url: DESK_PROP_URLS.books, size: { width: 8 }, at: [8.8, -5.2], turn: -0.5 },
-  { id: 'mug', url: DESK_PROP_URLS.mug, size: { height: 2.3 }, at: [7.2, 4.1], turn: -0.35, axis: [0, 0.06] },
-  { id: 'person', url: DESK_PROP_URLS.person, size: { height: 26.6 }, at: [-1, -21.5], turn: 0, rise: -21, set: true, glow: 0.5 },
+  { id: 'mug', url: DESK_PROP_URLS.mug, size: { height: 2.1 }, at: [7.7, 2.7], turn: -0.35, axis: [0, 0.06] },
   { id: 'plant', url: DESK_PROP_URLS.plant, size: { height: 4.2 }, at: [-6.7, 4.4], turn: 0, glow: 0.35 },
 ];
 
@@ -112,7 +110,7 @@ export async function loadDeskProps(specs: readonly DeskProp[] = DESK_PROPS): Pr
     specs.map(async (spec): Promise<LoadedProp | null> => {
       try {
         const model = await loadModel(spec.url);
-        const stood = standOnBase(model.clone(true), spec);
+        const stood = spec.baked ? asBaked(model.clone(true)) : standOnBase(model.clone(true), spec);
         return { spec, ...stood, top: spec.hangs ? flatTop(stood.object, stood.height) : null };
       } catch (err) {
         console.warn(`[desk-props] ${spec.url} did not load, leaving it off the desk`, err);
@@ -121,6 +119,29 @@ export async function loadDeskProps(specs: readonly DeskProp[] = DESK_PROPS): Pr
     }),
   );
   return loaded.filter((p): p is LoadedProp => !!p);
+}
+
+/** The unlit materials of the baked models, by the material each stands in for: every scene's copy shares them */
+const unlit = new WeakMap<THREE.Material, THREE.MeshBasicMaterial>();
+
+/** A model whose light is in its pictures: shown at the brightness it was computed with, whatever the lamps do */
+export function asBaked(model: THREE.Object3D): { object: THREE.Group; height: number } {
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = mesh.receiveShadow = false;
+    const own = mesh.material as THREE.MeshStandardMaterial;
+    let mat = unlit.get(own);
+    if (!mat) {
+      if (own.map) own.map.anisotropy = 8; // the counter and the shelves are seen at a slant
+      mat = new THREE.MeshBasicMaterial({ map: own.map });
+      unlit.set(own, mat);
+    }
+    mesh.material = mat;
+  });
+  const object = new THREE.Group();
+  object.add(model);
+  return { object, height: new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y };
 }
 
 /** Scale the model to its size, stand it on its base (the middle of its footprint at the origin) and let it cast and take shadows. */
@@ -136,7 +157,9 @@ export function standOnBase(
   const flip = spec.mirror ? -1 : 1;
   model.scale.multiplyScalar(k);
   model.scale.x *= flip;
-  model.position.set(-centre.x * k * flip, -box.min.y * k, -centre.z * k);
+  const ky = 'tall' in spec.size && spec.size.tall ? spec.size.tall / size.y : k;
+  model.scale.y *= ky / k;
+  model.position.set(-centre.x * k * flip, -box.min.y * ky, -centre.z * k);
   model.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -163,7 +186,7 @@ export function standOnBase(
   const object = new THREE.Group();
   object.add(model);
   object.rotation.y = spec.turn;
-  return { object, height: size.y * k };
+  return { object, height: size.y * ky };
 }
 
 /**

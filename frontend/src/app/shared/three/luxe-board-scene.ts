@@ -56,6 +56,8 @@ const STUDY_ELEVATION = 0.64;
 /** Pieces drawn a little bigger in the study: the squares are seen from further away */
 const STUDY_PIECE_SIZE = 1.1;
 const STUDY_TARGET = new THREE.Vector3(0, 0.25, 0.1);
+/** The desk view looks a little past the board's middle, which leaves room above it for the opponent */
+const DESK_TARGET = new THREE.Vector3(0, 0.25, -0.9);
 /** Underside of the board's frame: the height of the table it stands on */
 const TABLE_Y = -0.47;
 /** The study's key light: up and to the left in the tilted view, swung out and lower in the top view */
@@ -337,7 +339,7 @@ export class LuxeBoardScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.desk = opts.environment === 'desk';
     this.study = opts.environment === 'study' || this.desk;
-    this.renderer.toneMappingExposure = this.study ? 1.05 : 1.15;
+    this.renderer.toneMappingExposure = this.desk ? 1.2 : this.study ? 1.05 : 1.15;
     this.viewW = width;
     this.viewH = height;
 
@@ -765,7 +767,7 @@ export class LuxeBoardScene {
       this.lights.push(l);
       return l;
     };
-    add(new THREE.AmbientLight(0x3a2416, 0.55));
+    add(this.desk ? new THREE.AmbientLight(0x4a3524, 1.3) : new THREE.AmbientLight(0x3a2416, 0.55));
     // a pool of warm light from up and to the left, where the lamp is: shadows fall to the right and back
     const key = add(new THREE.SpotLight(0xffd9a6, KEY_INTENSITY, 0, 0.62, 0.75, 2));
     key.position.copy(KEY_TILTED);
@@ -961,7 +963,7 @@ export class LuxeBoardScene {
     const [x, z] = p.spec.at;
     // the desk hangs from its top, a hair under the wood laid on it; the rest stand on their base
     const y = TABLE_Y + (p.spec.rise ?? 0) - (p.spec.hangs ? p.height + DESK_TOP_GAP : 0);
-    p.object.position.set(x, y, z);
+    if (!p.spec.baked) p.object.position.set(x, y, z);
     this.scene.add(p.object);
     this.deskProps.push(p.object);
     if (p.top) this.deskParts?.fit({ x0: x + p.top.x0, x1: x + p.top.x1, z0: z + p.top.z0, z1: z + p.top.z1 });
@@ -1049,6 +1051,8 @@ export class LuxeBoardScene {
     };
 
     const frameMat = new THREE.MeshPhysicalMaterial({ map: tex.frame, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 });
+    // beside a lamp a mirror varnish shows one white spot: a satin one keeps the letters readable
+    if (this.desk) Object.assign(frameMat, { roughness: 0.45, specularIntensity: 0.4, clearcoat: 0.16, clearcoatRoughness: 0.25 });
     this.ownedMaterials.push(frameMat);
     this.boardMaterials.push(frameMat);
     const frame = buildFrame(frameMat, 0.1, 4.02, 4.92);
@@ -1153,13 +1157,13 @@ export class LuxeBoardScene {
 
   /** What the camera looks at in the tilted view, before the desk view shifts it */
   private get baseTarget(): THREE.Vector3 {
-    return this.study ? STUDY_TARGET : PERSP_TARGET;
+    return this.desk ? DESK_TARGET : this.study ? STUDY_TARGET : PERSP_TARGET;
   }
 
   /** What the camera looks at in the tilted view: the desk view may have shifted it over the desk */
   private get target(): THREE.Vector3 {
     if (!this.desk) return this.baseTarget;
-    return this.deskTarget.set(STUDY_TARGET.x + this.deskView.panX, STUDY_TARGET.y, STUDY_TARGET.z + this.deskView.panZ);
+    return this.deskTarget.set(DESK_TARGET.x + this.deskView.panX, DESK_TARGET.y, DESK_TARGET.z + this.deskView.panZ);
   }
 
   /** How far the board is tilted towards the viewer at rest (the study's board lies flat on its table) */
@@ -1265,7 +1269,7 @@ export class LuxeBoardScene {
 
   /** Phones look down more steeply: the far ranks get taller, so a finger can find them */
   private get studyElevation(): number {
-    return this.opts.tight ? 0.95 : STUDY_ELEVATION;
+    return this.opts.tight ? 0.95 : this.desk ? DESK_HOME.elev : STUDY_ELEVATION;
   }
 
   /** Height of the tallest piece's top, where the far ranks reach (the study fits the pieces as well as the frame) */

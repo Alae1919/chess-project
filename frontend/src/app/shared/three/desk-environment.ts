@@ -46,7 +46,8 @@ export function buildDesk(y: number): DeskParts {
   stand.needsUpdate = true;
   // polished walnut: a soft broad sheen from the lamp, and the room mirrored in the varnish
   const mat = new THREE.MeshPhysicalMaterial({
-    map: stand, roughness: 0.5, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.8,
+    map: stand, color: 0xe2f0d6, roughness: 0.52, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.4, envMapIntensity: 1.1,
+    bumpMap: stand, bumpScale: 0.9, // the grain, from the wood's own picture: the varnish breaks up the lamp's reflection over it
   });
   const mesh = new THREE.Mesh(flat(w, d), mat);
   mesh.position.set(0, y, (DESK.near + DESK.far) / 2);
@@ -84,7 +85,7 @@ export function buildDesk(y: number): DeskParts {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = anisotropy;
       tex.needsUpdate = true;
-      mat.map = tex; // the stand-in had a map too: no new shader
+      mat.map = mat.bumpMap = tex; // the stand-in was both too: no new shader
     },
     fit(area) {
       w = area.x1 - area.x0;
