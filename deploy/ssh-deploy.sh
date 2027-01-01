@@ -3,20 +3,21 @@
 # Used by .github/workflows/deploy.yml, for the deploy itself and for the automatic rollback.
 #
 # Needs in the environment: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_HOST_KEY (the
-# server's own public key, so the job never talks to an impostor), APP_DIR, IMAGE_REGISTRY,
+# server's own public key, so the job never talks to an impostor), APP_DIR, SITE_URL
+# (for the check that follows, refused here so that nothing is deployed unchecked), IMAGE_REGISTRY,
 #, GHCR_USER, GHCR_TOKEN.
 # Writes `previous_sha=<commit the server ran before>` to $GITHUB_OUTPUT, when it ran one.
 set -euo pipefail
 
 SHA=${1:?usage: ssh-deploy.sh <commit sha>}
 # A value pasted into GitHub's settings often ends in an invisible line break: drop spaces around each one
-for name in DEPLOY_HOST DEPLOY_USER DEPLOY_HOST_KEY APP_DIR; do
+for name in DEPLOY_HOST DEPLOY_USER DEPLOY_HOST_KEY APP_DIR SITE_URL; do
   value=${!name:-}
   value=${value#"${value%%[![:space:]]*}"}
   printf -v "$name" '%s' "${value%"${value##*[![:space:]]}"}"
 done
 missing=()
-for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_HOST_KEY APP_DIR IMAGE_REGISTRY GHCR_USER GHCR_TOKEN; do
+for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_HOST_KEY APP_DIR SITE_URL IMAGE_REGISTRY GHCR_USER GHCR_TOKEN; do
   [ -n "${!name:-}" ] || missing+=("$name")
 done
 if [ ${#missing[@]} -gt 0 ]; then

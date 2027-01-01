@@ -95,12 +95,13 @@ jobs:
       # the exact commit CI tested, not whatever main points at by now
       SHA: ${{ needs.images.outputs.sha }}
       IMAGE_REGISTRY: ${{ needs.images.outputs.registry }}
+      # all of them are set in the `production` environment; nothing about the server is written here
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
-      APP_DIR: ${{ vars.APP_DIR || '/home/ubuntu/chess-project' }}
-      SITE_URL: ${{ vars.SITE_URL || 'https://chessmind.eu' }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      APP_DIR: ${{ vars.APP_DIR }}
+      SITE_URL: ${{ vars.SITE_URL }}
       GHCR_USER: ${{ github.actor }}
       GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:

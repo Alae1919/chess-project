@@ -40,8 +40,9 @@ one OCPU means one AI search at a time; the others wait their turn.
 
 "Out of host capacity" means the region has no free ARM machine right now: try another availability domain, or later.
 
-Oracle may take back an Always Free instance whose CPU, network **and** memory all stay under 20% for 7 days. With 6 GB
-this stack can sit close to that line: check the instance's memory graph after a day.
+Oracle may take back an Always Free instance whose CPU, network **and** memory all stay under 20% for 7 days. The
+containers use about 0.5 GB after a start, under that line even with 6 GB, so a quiet site can be taken back: keep
+[backups](#backups) off the server.
 
 ### 2. Open the ports
 
@@ -96,16 +97,12 @@ In this repository: Settings, Environments, `production`.
 | Secret | `DEPLOY_SSH_KEY` | everything the last command of step 4 printed, `BEGIN` and `END` lines included |
 | Variable | `DEPLOY_HOST` | the instance's public IP address |
 | Variable | `DEPLOY_HOST_KEY` | the line starting with `ssh-ed25519` that the command before it printed |
+| Variable | `DEPLOY_USER` | the user you connect as: `ubuntu` on an Ubuntu image, `opc` on Oracle Linux |
+| Variable | `APP_DIR` | the clone on the server, as a full path: `/home/ubuntu/chess-project` |
+| Variable | `SITE_URL` | `https://chessmind.eu`: what the check after a deploy visits |
 
-Then delete the key files from the server: `rm ~/rexchess-deploy ~/rexchess-deploy.pub`.
-
-These variables have defaults, so add them only to change something:
-
-| Variable | Default | |
-|---|---|---|
-| `DEPLOY_USER` | `ubuntu` | `opc` on an Oracle Linux image |
-| `APP_DIR` | `/home/ubuntu/chess-project` | the clone on the server |
-| `SITE_URL` | `https://chessmind.eu` | what the check after a deploy visits |
+All of them are required: a deploy stops before touching the server when one is missing. Then delete the key files from
+the server: `rm ~/rexchess-deploy ~/rexchess-deploy.pub`.
 
 Whoever holds `DEPLOY_SSH_KEY` can run anything on the server. Add yourself as a required reviewer on the environment to
 approve each deploy.
