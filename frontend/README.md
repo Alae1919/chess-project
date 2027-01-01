@@ -92,9 +92,10 @@ photo does the rest. The camera is fitted to the free space between the panels a
 and passes a `safeArea` to `chess-board-3d`), so the board is as large as it can be without sliding under anything.
 The flat 2D board and the top view keep the plain dark background.
 
-* **The background.** `src/assets/game/study-2000.webp` (wide screens) and `study-1000.webp` (under 1000 px), set as
-  `--plate` in `game.page.scss`. To change the room, replace both files, keeping the names, with a photo of a table
-  seen from about 30 degrees above, light from the left, the middle of the picture empty (that is where the board goes).
+* **The background.** On wide screens the scene draws the desk and its room. Phones and upright tablets have a picture of
+  that room instead, `src/assets/game/phone-room.webp` (upright) and `phone-room-side.webp` (on its side), set as
+  `--plate` in `game.page.scss`. Both were drawn by the desk scene from the phone's own camera, without the board: after
+  a change to the desk, the room, `PHONE_ELEVATION` or `PHONE_FOV`, draw them again the same way.
   Every piece is then stood upright on its square, its base centred, and the whole set scaled by one factor so the king is
   1.4 squares tall (a base never exceeds 0.38 of a square), so the file's units and origin do not matter. Knights are
   turned to face the opponent: if yours look the wrong way, rotate the model by 180 degrees about Y in the file.

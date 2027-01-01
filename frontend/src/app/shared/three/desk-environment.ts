@@ -3,20 +3,23 @@
 // and the room behind it (a 360° picture, far enough away not to need parallax, baked into the light it gives). Both
 // are pictures that arrive after the scene is built, so the scene starts with stand-ins and swaps them in.
 import * as THREE from 'three';
+import { flatShape, Spot } from './desk-footprint';
 import { loadPictureTexture } from './picture-texture';
 import { DESK_ROOM_LIGHT_URL, DESK_WOOD_URL } from './scene-assets';
 
 export { DESK_ROOM_LIGHT_URL, DESK_WOOD_URL };
 
 /** The desk top, in board units (1 unit is about 4.5 cm): sides, the edge nearest the player, and the far edge behind the board */
-const DESK = { halfWidth: 38, near: 42, far: -10 };
+const DESK = { halfWidth: 14, near: 10.3, far: -9.6 };
 /** How deep the dark falloff along the far edge goes: the desk sinks into the shadow of whoever sits behind it */
-const FALLOFF_DEPTH = 6;
+const FALLOFF_DEPTH = 3;
 /** What one copy of the wood picture covers: the picture is a plank 1.1 m wide */
 const WOOD_TILE = { w: 24, h: 13.5 };
 
 /** A rectangle on the desk's plane, in scene units */
 export interface DeskArea {
+  /** Its outline, when it is not a plain rectangle (a desk with its corners cut) */
+  outline?: Spot[];
   x0: number;
   x1: number;
   z0: number;
@@ -34,7 +37,7 @@ export interface DeskParts {
   dispose(): void;
 }
 
-const flat = (w: number, d: number): THREE.PlaneGeometry => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
+const flat = (w: number, d: number): THREE.BufferGeometry => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
 
 /** The desk top, lying at height `y`, in a plain dark stand-in until the wood arrives. */
 export function buildDesk(y: number): DeskParts {
@@ -46,9 +49,10 @@ export function buildDesk(y: number): DeskParts {
   stand.needsUpdate = true;
   // polished walnut: a soft broad sheen from the lamp, and the room mirrored in the varnish
   const mat = new THREE.MeshPhysicalMaterial({
-    map: stand, roughness: 0.5, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.8,
+    map: stand, color: 0xe2f0d6, roughness: 0.52, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.4, envMapIntensity: 1.1,
+    bumpMap: stand, bumpScale: 0.9, // the grain, from the wood's own picture: the varnish breaks up the lamp's reflection over it
   });
-  const mesh = new THREE.Mesh(flat(w, d), mat);
+  const mesh = new THREE.Mesh<THREE.BufferGeometry>(flat(w, d), mat);
   mesh.position.set(0, y, (DESK.near + DESK.far) / 2);
   mesh.receiveShadow = true;
 
@@ -58,7 +62,7 @@ export function buildDesk(y: number): DeskParts {
   c.height = 128;
   const g = c.getContext('2d')!;
   const ramp = g.createLinearGradient(0, 0, 0, 128);
-  ramp.addColorStop(0, 'rgba(12,6,3,0.92)'); // the far edge (the top of the picture is the far side of the plane)
+  ramp.addColorStop(0, 'rgba(12,6,3,0.5)'); // the far edge (the top of the picture is the far side of the plane)
   ramp.addColorStop(1, 'rgba(12,6,3,0)');
   g.fillStyle = ramp;
   g.fillRect(0, 0, 4, 128);
@@ -84,17 +88,19 @@ export function buildDesk(y: number): DeskParts {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = anisotropy;
       tex.needsUpdate = true;
-      mat.map = tex; // the stand-in had a map too: no new shader
+      mat.map = mat.bumpMap = tex; // the stand-in was both too: no new shader
     },
     fit(area) {
       w = area.x1 - area.x0;
       d = area.z1 - area.z0;
       mesh.geometry.dispose();
-      mesh.geometry = flat(w, d);
-      mesh.position.set((area.x0 + area.x1) / 2, y, (area.z0 + area.z1) / 2);
+      const outline: Spot[] = area.outline?.length ? area.outline : [[area.x0, area.z0], [area.x1, area.z0], [area.x1, area.z1], [area.x0, area.z1]];
+      mesh.geometry = flatShape(outline, area.x0, area.z1, w, d);
+      mesh.position.set(0, y, 0);
       fade.geometry.dispose();
-      fade.geometry = flat(w, FALLOFF_DEPTH);
-      fade.position.set(mesh.position.x, y + 0.01, area.z0 + FALLOFF_DEPTH / 2);
+      // the same shape again: past its depth the shadow's picture is clear, and stays so
+      fade.geometry = flatShape(outline, area.x0, area.z0 + FALLOFF_DEPTH, w, FALLOFF_DEPTH);
+      fade.position.set(0, y + 0.01, 0);
       repeat();
     },
     dispose() {

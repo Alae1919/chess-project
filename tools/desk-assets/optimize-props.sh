@@ -7,7 +7,7 @@
 #
 #   sh tools/desk-assets/optimize-props.sh design/generated/desk/props/books.glb frontend/src/assets/desk/props/books.glb
 #   sh tools/desk-assets/optimize-props.sh design/generated/desk/props/desk.glb frontend/src/assets/desk/props/desk.glb 0.1
-#   sh tools/desk-assets/optimize-props.sh design/generated/desk/props/person.glb frontend/src/assets/desk/props/person.glb 0.5 2048
+#   sh tools/desk-assets/optimize-props.sh design/generated/desk/props/plant.glb frontend/src/assets/desk/props/plant.glb 0.5 1024
 set -e
 tmp=$(mktemp -d)
 cli="npx --yes @gltf-transform/cli@4.5.1"

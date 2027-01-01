@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Style3D } from '../../core/models';
 import { LOOKS_3D } from './board-looks';
 import { DESK_PROPS, forgetDeskModels } from './desk-props';
+import { DESK_HOME } from './desk-camera';
 import { initialSquares, isWebGLAvailable, LuxeBoardScene } from './luxe-board-scene';
 import { disposeLuxeMaterials, makeLuxeMaterials } from './luxe-pieces';
 import { DESK_PROP_URLS } from './scene-assets';
@@ -94,10 +95,10 @@ describe('LuxeBoardScene', () => {
       scene.setView('side');
       expect(goal().yaw).toBeGreaterThan(0);
       scene.setView('low');
-      expect(goal().elev).toBeLessThan(0.64);
+      expect(goal().elev).toBeLessThan(DESK_HOME.elev);
       scene.setView('reset');
       expect(goal().yaw).toBe(0);
-      expect(goal().elev).toBeCloseTo(0.64, 9);
+      expect(goal().elev).toBeCloseTo(DESK_HOME.elev, 9);
       scene.dispose();
     });
 
@@ -320,13 +321,17 @@ describe('LuxeBoardScene', () => {
       expect(await until(() => propsOf(scene).length > deskOnly)).withContext('the props are placed').toBeTrue();
       const added = propsOf(scene).slice(deskOnly);
       expect(await until(() => added.every((o) => o.visible))).withContext('and shown, once compiled').toBeTrue();
-      // they fade in through see-through copies of their materials: at the end, each is back in its own, opaque one
+      // they fade in through see-through copies of their materials: at the end, each is back in its own: opaque,
+      // but for the shadows where they touch the desk, which are see-through and all there
       const meshes = (): THREE.Mesh[] => {
         const found: THREE.Mesh[] = [];
         added.forEach((o) => o.traverse((c) => { if ((c as THREE.Mesh).isMesh) found.push(c as THREE.Mesh); }));
         return found;
       };
-      const faded = (): boolean => meshes().every((m) => !(m.material as THREE.Material).transparent);
+      const faded = (): boolean => meshes().every((m) => {
+        const mat = m.material as THREE.Material;
+        return m.name === 'contact shadow' ? mat.opacity === 1 : !mat.transparent;
+      });
       expect(await until(faded)).withContext('back in their own materials after the fade').toBeTrue();
       // a prop casts a shadow when it takes one (standOnBase); the fade held the casting back, and gives it back
       expect(meshes().some((m) => m.castShadow)).withContext('the desk\'s own props cast shadows').toBeTrue();

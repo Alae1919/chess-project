@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FloatyPiecesComponent } from '../../../../shared/components/floaty-pieces/floaty-pieces.component';
 import { AuthService } from '../../../../core/services/auth.service';
+import { keptSetup } from '../../../home/home-setup';
 
 /** Where to go after logging in: the page that sent us here, if it is one of ours. */
 function safeReturnUrl(url: string | null): string {
@@ -27,6 +28,9 @@ export class LoginPage {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
+
+  /** A guest pressed the start button in the lobby: say what signing in leads to */
+  readonly startingGame = keptSetup()?.starting ?? false;
 
   isLoading = false;
   errorMessage = '';
