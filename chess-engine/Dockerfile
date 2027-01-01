@@ -11,7 +11,7 @@ RUN mvn clean package -DskipTests
 
 # Stage 2: Create the runtime image
 # Not -alpine: Temurin publishes no ARM build of it for Java 17, and the server is an ARM machine
-FROM eclipse-temurin:17-jre-noble
+FROM eclipse-temurin:25-jre-noble
 WORKDIR /app
 
 # Not root: a flaw in the app must not hand out the container
