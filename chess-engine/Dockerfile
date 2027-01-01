@@ -1,5 +1,5 @@
 # The jar is the same on every processor: build it on the builder's own, never under emulation
-FROM --platform=$BUILDPLATFORM maven:3.9.6-eclipse-temurin-17 AS builder
+FROM --platform=$BUILDPLATFORM maven:3.10.2-eclipse-temurin-27 AS builder
 WORKDIR /app
 COPY pom.xml .
 # Download dependencies (this layer will be cached unless pom.xml changes)
