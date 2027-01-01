@@ -48,7 +48,7 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "registry=ghcr.io/${OWNER,,}" >> "$GITHUB_OUTPUT"  # image names must be lowercase
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.sha.outputs.sha }}
 
@@ -106,7 +106,7 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       # the scripts and the checks only; the server checks out the commit itself
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             deploy
@@ -148,7 +148,7 @@ jobs:
     environment: production
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.images.outputs.sha }}
           sparse-checkout: monitoring
