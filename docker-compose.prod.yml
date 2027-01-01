@@ -2,7 +2,7 @@
 #   cp .env.example .env   and fill in real values.
 # Only Caddy is published (80 and 443). It terminates HTTPS and hands requests to nginx,
 # which serves the app and reaches the backend and the database over the internal Docker
-# network. See docs/DEPLOY.md for the AWS walkthrough.
+# network. See docs/DEPLOY.md for the Oracle Cloud walkthrough.
 #
 # Every service rotates its logs and has a memory ceiling: on a 2 GB server, one runaway
 # container (or a log file that never stops growing) would otherwise take the others down.

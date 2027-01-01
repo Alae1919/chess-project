@@ -28,7 +28,7 @@ groups:
         labels: { severity: warning, app: rexchess }
         annotations:
           summary: "AI searches for levels 1-5 take more than 500 ms at p95"
-          description: "Usually CPU: several level-6 games at once, or the t3 instance out of CPU credits (node_cpu steal)."
+          description: "Usually CPU: several level-6 games at once, or the host taking CPU away (node_cpu steal)."
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#aireplyslow"
 
       - alert: LcpSlow
@@ -117,12 +117,12 @@ groups:
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#hostmemorylow"
 
       - alert: HostCpuStolen
-        # a t3 instance out of CPU credits is throttled: everything slows down, the AI first
+        # the host gives its cores to others: everything slows down, the AI first
         expr: avg(rate(node_cpu_seconds_total{app="rexchess", mode="steal"}[10m])) > 0.2
         for: 15m
         labels: { severity: warning, app: rexchess }
         annotations:
-          summary: "More than 20% of CPU time is stolen: the instance is probably out of CPU credits"
+          summary: "More than 20% of CPU time is stolen: the host is giving it to other servers"
           runbook_url: "https://github.com/Alae1919/chess-project/blob/main/docs/ops/runbook.md#hostcpustolen"
 
       - alert: DiskFilling

@@ -1,0 +1,12 @@
+# Runs the stack from the images GitHub Actions built, instead of building on the server.
+# Layer it over docker-compose.prod.yml, with IMAGE_TAG set to the commit to run:
+#
+#   IMAGE_TAG=<commit> docker compose -f docker-compose.prod.yml -f docker-compose.images.yml up -d --no-build
+#
+# deploy/remote-deploy.sh does exactly that on every deploy.
+services:
+  backend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/alae1919}/rexchess-backend:${IMAGE_TAG:?set IMAGE_TAG to the commit to run}
+
+  frontend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/alae1919}/rexchess-frontend:${IMAGE_TAG:?set IMAGE_TAG to the commit to run}
