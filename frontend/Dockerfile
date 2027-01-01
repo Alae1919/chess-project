@@ -1,6 +1,6 @@
 # Stage 1: Build the Angular application
 # The bundle is the same on every processor: build it on the builder's own, never under emulation
-FROM --platform=$BUILDPLATFORM node:20 AS builder
+FROM --platform=$BUILDPLATFORM node:26 AS builder
 WORKDIR /app
 COPY package*.json ./
 # `ci` installs exactly what package-lock.json says, and fails if it does not match package.json
