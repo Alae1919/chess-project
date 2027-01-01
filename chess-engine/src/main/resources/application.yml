@@ -53,6 +53,12 @@ app:
   rate-limit:
     # Login and registration attempts allowed per address per minute (counted separately)
     auth-per-minute: 20
+  security:
+    # Telegram bot that reports malicious visitors (IntrusionGuard); empty = they are still blocked, and logged
+    telegram-bot-token: ${TELEGRAM_BOT_TOKEN:}
+    telegram-chat-id: ${TELEGRAM_CHAT_ID:}
+    # addresses that are never blocked, comma-separated
+    allowed-ips: ${SECURITY_ALLOWED_IPS:}
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:[*],http://127.0.0.1:[*]}
   showcase:
     # Search the landing page's position at startup rather than on its first request (on in production)

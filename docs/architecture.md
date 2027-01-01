@@ -111,6 +111,13 @@ expire. The event list is in [api.md](api.md#websocket-events).
 * Browsers may call the API and open WebSockets only from the origins in `ALLOWED_ORIGINS`.
 * Login and registration are limited per address (20 a minute each, counted by the backend), with a coarser limit in
   nginx in front. The limit's counts are in memory, so each instance counts on its own.
+* Visitors who behave like attackers are noticed (`IntrusionGuard`). An address is blocked from the API for an hour when it
+  asks for 5 files only scanners look for (`.env`, `*.php`..., which nginx hands to the backend), sends attack code in 3
+  addresses, or fails to log in to 10 different accounts in an hour. People already signed in on that network keep
+  playing. Ten failed logins on one account, ten of other people's games opened in ten minutes, or 50 refusals by the
+  rate limit are reported but block nobody. Reports go to Telegram when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are
+  set, with a shortened address and the account's id (scanners: only in a daily summary, 07:00 UTC). The full address is in
+  the backend's log (`security event=`). Counts are in memory, so a restart lifts every block.
 * Unauthenticated requests get `401`, which tells the client to refresh its token; `403` is kept for "signed in but not
   allowed", which a refresh cannot fix.
 * In production only Caddy is reachable from outside (HTTPS, HSTS). nginx adds a Content-Security-Policy and
