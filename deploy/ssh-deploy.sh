@@ -3,9 +3,9 @@
 # Used by .github/workflows/deploy.yml, for the deploy itself and for the automatic rollback.
 #
 # Needs in the environment: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_HOST_KEY (the
-# server's own public key, so the job never talks to an impostor), APP_DIR, SITE_URL
-# (for the check that follows, refused here so that nothing is deployed unchecked), IMAGE_REGISTRY,
-#, GHCR_USER, GHCR_TOKEN.
+# server's own public key, so the job never talks to an impostor), APP_DIR, IMAGE_REGISTRY, GHCR_USER,
+# GHCR_TOKEN, and SITE_URL, which the check after the deploy needs: refused here if missing, so that
+# nothing is deployed unchecked.
 # Writes `previous_sha=<commit the server ran before>` to $GITHUB_OUTPUT, when it ran one.
 set -euo pipefail
 
