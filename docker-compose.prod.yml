@@ -52,6 +52,10 @@ services:
       # The site's own origin; the backend refuses API calls and WebSockets from any other.
       # Defaults to https://<SITE_ADDRESS>; set ALLOWED_ORIGINS to override (e.g. http://localhost).
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://${SITE_ADDRESS}}
+      # Reports of malicious visitors on Telegram (docs/architecture.md, "Security"); optional
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - SECURITY_ALLOWED_IPS=${SECURITY_ALLOWED_IPS:-}
     depends_on:
       db:
         condition: service_healthy

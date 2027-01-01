@@ -2,8 +2,11 @@ package com.chess.api.controller;
 
 import com.chess.api.dto.AuthDto;
 import com.chess.application.AuthService;
+import com.chess.security.IntrusionFilter;
+import com.chess.security.IntrusionGuard;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -14,7 +17,12 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
-    public AuthController(AuthService authService) { this.authService = authService; }
+    private final IntrusionGuard intrusionGuard;
+
+    public AuthController(AuthService authService, IntrusionGuard intrusionGuard) {
+        this.authService = authService;
+        this.intrusionGuard = intrusionGuard;
+    }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -25,8 +33,13 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Login and receive JWT tokens")
-    public AuthDto.AuthTokens login(@Valid @RequestBody AuthDto.LoginRequest req) {
-        return authService.login(req);
+    public AuthDto.AuthTokens login(@Valid @RequestBody AuthDto.LoginRequest req, HttpServletRequest request) {
+        try {
+            return authService.login(req);
+        } catch (IllegalArgumentException wrongPassword) {
+            IntrusionFilter.failedLogin(intrusionGuard, request, req.email());
+            throw wrongPassword;
+        }
     }
 
     @PostMapping("/logout")

@@ -27,14 +27,17 @@ public class SecurityConfig {
     private final UserRepository userRepository;
     private final List<String> allowedOrigins;
     private final int authAttemptsPerMinute;
+    private final IntrusionGuard intrusionGuard;
 
     public SecurityConfig(@Lazy JwtAuthFilter jwtAuthFilter, UserRepository userRepository,
                           @Value("${app.allowed-origins}") List<String> allowedOrigins,
-                          @Value("${app.rate-limit.auth-per-minute:20}") int authAttemptsPerMinute) {
+                          @Value("${app.rate-limit.auth-per-minute:20}") int authAttemptsPerMinute,
+                          IntrusionGuard intrusionGuard) {
         this.jwtAuthFilter  = jwtAuthFilter;
         this.userRepository = userRepository;
         this.allowedOrigins = allowedOrigins;
         this.authAttemptsPerMinute = authAttemptsPerMinute;
+        this.intrusionGuard = intrusionGuard;
     }
 
     @Bean
@@ -66,8 +69,10 @@ public class SecurityConfig {
             .exceptionHandling(e -> e.authenticationEntryPoint(
                 new org.springframework.security.web.authentication.HttpStatusEntryPoint(
                     org.springframework.http.HttpStatus.UNAUTHORIZED)))
-            .addFilterBefore(new AuthRateLimitFilter(authAttemptsPerMinute), UsernamePasswordAuthenticationFilter.class)
+            // In this order: who is asking, then whether they are blocked (and what they get), then the limits
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new IntrusionFilter(intrusionGuard), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new AuthRateLimitFilter(authAttemptsPerMinute), UsernamePasswordAuthenticationFilter.class)
             .build();
     }
 
