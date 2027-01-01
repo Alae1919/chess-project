@@ -22,7 +22,7 @@ prometheus.exporter.unix "host" {
   sysfs_path  = "/host/sys"
   rootfs_path = "/host/root"
   // only what says whether the box keeps up: the host can take CPU away (steal) and
-  // the AI's searches are CPU-bound; the memory is shared with RecruitAI
+  // the AI's searches are CPU-bound; the memory is shared by five containers
   set_collectors = ["cpu", "loadavg", "meminfo", "pressure", "filesystem", "diskstats", "netdev", "vmstat"]
   filesystem {
     mount_points_exclude = "^/(dev|proc|run|sys|var/lib/docker/.+)($|/)"
@@ -80,11 +80,6 @@ prometheus.remote_write "cloud" {
 
 discovery.docker "containers" {
   host = "unix:///var/run/docker.sock"
-  // this stack's containers only (chess_*): the server also runs RecruitAI, which ships its own logs
-  filter {
-    name   = "name"
-    values = ["^/chess_"]
-  }
 }
 
 discovery.relabel "containers" {

@@ -1,22 +1,16 @@
 # Deploying to Oracle Cloud
 
-REXCHESS runs on one Oracle Cloud ARM server (Ampere A1), which it shares with
-[RecruitAI](https://github.com/Alae1919/RecruitAI). When CI passes on `main`, GitHub builds the images and deploys them.
+REXCHESS runs on an Oracle Cloud ARM instance of its own (Ampere A1), with HTTPS from a free Let's Encrypt certificate.
+When CI passes on `main`, GitHub builds the images and deploys them.
 
 ```
-                    RecruitAI's Caddy               this stack (docker-compose.prod.yml + .shared.yml)
- browser ──https──► ports 80, 443, certificates ─┬─► Caddy ──► nginx ──┬──► Spring Boot ──► Postgres
-                                                 │  "rexchess"  (the app │   (REST + 2         (a volume on
-                                                 │               + proxy) └─ /api, /ws WebSockets)  the disk)
-                                                 └─► RecruitAI
+ browser ──https──► Caddy ──► nginx ──┬──► Spring Boot backend ──► Postgres
+          (443)     (HTTPS)   (the app │   (REST + 2 WebSockets)    (a volume on
+                              + proxy)  └─ /api, /ws                   the server's disk)
 ```
 
-Only one program can own ports 80 and 443. That is RecruitAI's Caddy: it gets the certificates of both sites and
-forwards `chessmind.eu` to this stack over the Docker network `edge`, which RecruitAI's stack creates. Nothing of this
-stack is reachable from the internet directly. The limits in
-[`docker-compose.shared.yml`](../docker-compose.shared.yml) keep the chess engine to one core and the whole stack under
-2 GB, so a game against the AI cannot slow RecruitAI down. A server of its own works too:
-see [On a server of its own](#on-a-server-of-its-own).
+Only Caddy is reachable from the internet (ports 80 and 443, and 443 over UDP for HTTP/3). Everything else lives on
+Docker's internal network.
 
 **Why one server and not several containers behind a load balancer?** The live games, the matchmaking
 queue and the WebSocket connections are kept in the backend's memory. Two backends would each know about
@@ -27,69 +21,96 @@ portfolio demo; scaling out would first mean moving that state into Redis or the
 
 In this order.
 
-### 1. Point the domain at the server
+### 1. Create the instance
 
-Where the domain's DNS is managed, set the **A records** of `chessmind.eu` and `www.chessmind.eu` to the server's public
-IP address (the same as `recruitai.be`). Caddy can only get a certificate once this works. Do it first: a name that
-still points at an address you gave back can end up on someone else's server.
+Oracle console, **Compute, Instances, Create instance**, in the account's home region:
 
-### 2. Deploy RecruitAI's side
+| Setting | Value |
+|---|---|
+| Image | Canonical Ubuntu 24.04 (the `aarch64` build, picked by itself with the shape below) |
+| Shape | Ampere, `VM.Standard.A1.Flex`, **1 OCPU, 6 GB** |
+| Network | a public subnet, with a public IPv4 address |
+| SSH keys | your own public key: the only way in |
+| Boot volume | the default size |
 
-RecruitAI's `Caddyfile` must have the `chessmind.eu` block and its `docker-compose.https.yml` the `edge` network. Once
-that is merged and deployed there, `docker network ls` on the server lists `edge` and `https://chessmind.eu` answers
-`502`. Do not create the network by hand: Compose refuses one it did not create.
+The free allowance is 2 OCPUs and 12 GB **in total** for all A1 instances of the account, and 200 GB of disk
+([Oracle](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm)). Two instances both fit only when each
+has 1 OCPU, and their memory adds up to 12 GB or less. The chess engine searches one position per core, so
+one OCPU means one AI search at a time; the others wait their turn.
 
-### 3. Prepare the server
+"Out of host capacity" means the region has no free ARM machine right now: try another availability domain, or later.
 
-Connect over SSH as the user who runs Docker (`opc` on Oracle Linux), then:
+Oracle may take back an Always Free instance whose CPU, network **and** memory all stay under 20% for 7 days. With 6 GB
+this stack can sit close to that line: check the instance's memory graph after a day.
+
+### 2. Open the ports
+
+On the instance's page, follow its subnet to the **security list** and add ingress rules from `0.0.0.0/0`: TCP **80**, TCP
+**443** and UDP **443** (HTTP/3). Port 22 must stay open to GitHub's runners, whose addresses change; Ubuntu's image only
+accepts keys on it. Do not open 5432 (Postgres) or 8080 (the backend).
+
+### 3. Point the domain at it
+
+Where the domain's DNS is managed, set the **A record** of `chessmind.eu` to the instance's public IP address. Caddy can
+only get a certificate once this works. This stack only answers on `SITE_ADDRESS`, so either delete an old `www` record
+or make it a redirect at the DNS provider. Never leave a name on an address you gave back: it can end up on someone
+else's server.
+
+### 4. Prepare the server
+
+Connect (`ssh ubuntu@<ip-address>`), then:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu          # then log out and back in
+```
 
 ```bash
 git clone https://github.com/Alae1919/chess-project.git ~/chess-project
 cd ~/chess-project
 
 # the settings: generated here, never shown
-umask 077
-cat > .env <<EOF
+(umask 077; cat > .env <<EOF
 SITE_ADDRESS=chessmind.eu
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 EOF
+)
 
 # a key for GitHub's deploys only, never your own
 ssh-keygen -t ed25519 -N "" -C rexchess-deploy -f ~/rexchess-deploy
 cat ~/rexchess-deploy.pub >> ~/.ssh/authorized_keys
-cat ~/rexchess-deploy            # goes into GitHub in step 4
+cat /etc/ssh/ssh_host_ed25519_key.pub   # DEPLOY_HOST_KEY in step 5
+cat ~/rexchess-deploy                   # DEPLOY_SSH_KEY in step 5
 ```
 
 Changing `JWT_SECRET` later logs everyone out; changing `POSTGRES_PASSWORD` after the first start does **not** change the
 password inside the existing database. `.env.example` lists the optional settings, monitoring included.
 
-### 4. Tell GitHub where to deploy
+### 5. Tell GitHub where to deploy
 
 In this repository: Settings, Environments, `production`.
 
 | Kind | Name | Value |
 |---|---|---|
-| Secret | `DEPLOY_SSH_KEY` | everything the last command of step 3 printed, `BEGIN` and `END` lines included |
-| Variable | `DEPLOY_HOST` | the server's IP address |
-| Variable | `DEPLOY_HOST_KEY` | the output of `cat /etc/ssh/ssh_host_ed25519_key.pub` on the server |
+| Secret | `DEPLOY_SSH_KEY` | everything the last command of step 4 printed, `BEGIN` and `END` lines included |
+| Variable | `DEPLOY_HOST` | the instance's public IP address |
+| Variable | `DEPLOY_HOST_KEY` | the line starting with `ssh-ed25519` that the command before it printed |
 
-On the same server as RecruitAI, the two variables have the same values as in RecruitAI's `production` environment. Then
-delete the key files from the server: `rm ~/rexchess-deploy ~/rexchess-deploy.pub`.
+Then delete the key files from the server: `rm ~/rexchess-deploy ~/rexchess-deploy.pub`.
 
 These variables have defaults, so add them only to change something:
 
 | Variable | Default | |
 |---|---|---|
-| `DEPLOY_USER` | `opc` | `ubuntu` on an Ubuntu image |
-| `APP_DIR` | `/home/opc/chess-project` | the clone on the server |
-| `PROXY` | `shared` | `own` when this stack has the server to itself |
+| `DEPLOY_USER` | `ubuntu` | `opc` on an Oracle Linux image |
+| `APP_DIR` | `/home/ubuntu/chess-project` | the clone on the server |
 | `SITE_URL` | `https://chessmind.eu` | what the check after a deploy visits |
 
-Whoever holds `DEPLOY_SSH_KEY` can run anything as that user on the server, RecruitAI included. Add yourself as a required
-reviewer on the environment to approve each deploy.
+Whoever holds `DEPLOY_SSH_KEY` can run anything on the server. Add yourself as a required reviewer on the environment to
+approve each deploy.
 
-### 5. Deploy
+### 6. Deploy
 
 Merge into `main`, or start **Actions, Deploy, Run workflow**. The first start creates an empty database.
 
@@ -110,7 +131,6 @@ Merge into `main`, or start **Actions, Deploy, Run workflow**. The first start c
 A file edited on the server stops the deploy before anything is restarted. Look with `git status` there.
 
 An update briefly interrupts games in progress: players reconnect, and unfinished games are reloaded from the database.
-A RecruitAI deploy restarts the shared Caddy, which drops the game sockets for a moment too.
 
 ## Day to day, on the server
 
@@ -121,8 +141,8 @@ docker compose -f docker-compose.prod.yml logs -f --tail=100       # add a servi
 docker compose -f docker-compose.prod.yml restart backend
 ```
 
-Do not run `up` with `docker-compose.prod.yml` alone on the shared server: without the two other files it would build on
-the server and try to take ports 80 and 443. To apply a change made in `.env`, run the Deploy workflow again. The
+Do not run `up` with `docker-compose.prod.yml` alone on the server: without `docker-compose.images.yml` it would build
+there. To apply a change made in `.env`, run the Deploy workflow again. The
 containers restart by themselves after a crash or a reboot.
 
 ## Roll back
@@ -161,24 +181,18 @@ docker start chess_backend
 The dumps are on the same disk as the database, so they do not protect against losing the server. Get them off it: copy `~/backups` to your computer from time to time
 (`scp`), or attach a backup policy to the boot volume in the Oracle console (Block Storage, Boot Volumes).
 
-## On a server of its own
+## Trying it on your own machine
 
-The same workflow, with the variable `PROXY` set to `own`: this stack's Caddy then takes ports 80 and 443 and gets the
-certificate itself. Skip step 2, open TCP 80 and 443 and UDP 443 (HTTP/3) in Oracle's security list and in the system's
-firewall, and install Docker with Compose 2.24 or later. Oracle's free allowance is 2 OCPUs and 12 GB in total for all
-ARM servers of an account ([Oracle](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm)).
-
-To try the production stack on your own machine, set `SITE_ADDRESS=localhost` in `.env` and run
-`docker compose -f docker-compose.prod.yml up -d --build`.
+Set `SITE_ADDRESS=localhost` in `.env` and run `docker compose -f docker-compose.prod.yml up -d --build`.
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
-| The deploy says the network `edge` does not exist | RecruitAI's proxy change is not deployed yet (step 2) |
+| The browser or the deploy times out | the security list does not allow the port (22, 80, 443), or `DEPLOY_HOST` is not the instance's address |
 | The deploy says `Permission denied (publickey)` | `DEPLOY_SSH_KEY` is incomplete, or its public half is not in `~/.ssh/authorized_keys` |
 | The deploy says `Host key verification failed` | `DEPLOY_HOST_KEY` is not this server's key |
-| The certificate is not issued (`docker logs recruitai-caddy-1` shows ACME errors) | the DNS record does not point at the server yet. Caddy retries by itself, less and less often: `docker restart recruitai-caddy-1` makes it try at once (RecruitAI blinks for a second) |
+| The certificate is not issued (`docker logs chess_caddy` shows ACME errors) | the DNS record does not point at the server yet, or port 80 is closed. Caddy retries by itself, less and less often: `docker restart chess_caddy` makes it try at once |
 | Login says "forbidden" or the page loads but nothing works | `SITE_ADDRESS` in `.env` is not the address in the browser |
 | `502 Bad Gateway` | this stack is stopped, or its backend is not healthy: `docker compose -f docker-compose.prod.yml logs backend` |
 | `required variable ... is missing a value` | a variable in `.env` is empty or misspelled |

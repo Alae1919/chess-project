@@ -1,17 +1,13 @@
 # shellcheck shell=bash
 # The part of a deploy that runs on the server. deploy/ssh-deploy.sh sends it to `bash -s` with its
-# settings (SHA, APP_DIR, PROXY, IMAGE_REGISTRY, GHCR_USER, GHCR_TOKEN) in front.
+# settings (SHA, APP_DIR, IMAGE_REGISTRY, GHCR_USER, GHCR_TOKEN) in front.
 # Everything is in one function, called on the last line: bash has then read the whole script before
 # it starts, and a command that reads stdin cannot swallow the rest of it.
 # shellcheck disable=SC2153  # set by ssh-deploy.sh
 main() {
   set -euo pipefail
   cd "$APP_DIR"
-  [ -f .env ] || { echo "::error::$APP_DIR/.env is missing on the server (docs/DEPLOY.md, step 2)"; return 1; }
-  if [ "$PROXY" = shared ] && ! docker network inspect edge >/dev/null 2>&1; then
-    echo "::error::The Docker network 'edge' does not exist: deploy RecruitAI's proxy change first (docs/DEPLOY.md)"
-    return 1
-  fi
+  [ -f .env ] || { echo "::error::$APP_DIR/.env is missing on the server (docs/DEPLOY.md, step 4)"; return 1; }
 
   # What runs until now, from the running container rather than the checkout: on a first deploy there
   # is nothing to go back to, whatever commit the clone happens to be on
@@ -30,12 +26,11 @@ main() {
   git checkout --quiet --detach "$SHA"
 
   local files=(-f docker-compose.prod.yml -f docker-compose.images.yml)
-  if [ "$PROXY" = shared ]; then files+=(-f docker-compose.shared.yml); fi
   export IMAGE_TAG=$SHA IMAGE_REGISTRY
   compose() { docker compose "${files[@]}" "$@"; }
 
-  # This job's token, which GitHub revokes when the job ends, in a config of its own: the login
-  # RecruitAI's deploys use on the same server is never touched
+  # This job's token, which GitHub revokes when the job ends, in a config of its own that is
+  # deleted at the end: nothing stays logged in on the server
   DOCKER_CONFIG_DIR=$(mktemp -d)
   trap 'rm -rf "$DOCKER_CONFIG_DIR"' EXIT
   docker --config "$DOCKER_CONFIG_DIR" login ghcr.io -u "$GHCR_USER" --password-stdin <<<"$GHCR_TOKEN"

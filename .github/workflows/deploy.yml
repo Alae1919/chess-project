@@ -98,10 +98,8 @@ jobs:
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'opc' }}
-      APP_DIR: ${{ vars.APP_DIR || '/home/opc/chess-project' }}
-      # shared (behind RecruitAI's Caddy, docker-compose.shared.yml) or own (this stack has the server to itself)
-      PROXY: ${{ vars.PROXY || 'shared' }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+      APP_DIR: ${{ vars.APP_DIR || '/home/ubuntu/chess-project' }}
       SITE_URL: ${{ vars.SITE_URL || 'https://chessmind.eu' }}
       GHCR_USER: ${{ github.actor }}
       GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -119,7 +117,7 @@ jobs:
         run: deploy/ssh-deploy.sh "$SHA"
 
       # The site as visitors get it: what is cached and for how long, what is compressed, and the API
-      # answering through the whole chain. The first try also waits for the proxies to be back.
+      # answering through the whole chain. The first try also waits for Caddy to be back, and for the certificate on a first deploy.
       - name: Check the live site
         run: |
           site=$(tr -d '[:space:]' <<<"$SITE_URL")

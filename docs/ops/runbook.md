@@ -128,7 +128,7 @@ nginx's access log has the same value as `rid=`.
 
 ## HostMemoryLow
 
-The server has 12 GB, shared with RecruitAI. This stack is capped under 2 GB (`mem_limit`).
+The server has 6 GB for five containers, capped under 2 GB in all (`mem_limit`), so look outside them too.
 
 ```bash
 free -m; swapon --show
@@ -138,7 +138,7 @@ docker stats --no-stream
 - The backend near its 1 GB limit: too many live games or analysis caches. `chess_games_live` shows how many.
 - Swapping heavily and the box crawls: restart the biggest container (here,
   `docker compose -f docker-compose.prod.yml restart backend`).
-- It may be RecruitAI: `docker stats` lists both stacks.
+- Something else on the server: `ps aux --sort=-rss | head`.
 
 ## DatabasePoolWaiting
 
@@ -180,8 +180,8 @@ The machine under the server is giving its cores to others, and the AI feels it 
 so there are no credits to run out of and this should be rare.
 
 - Wait: it usually passes.
-- If it lasts for hours, stop and start the instance in the Oracle console: it may land on another host. RecruitAI goes
-  down with it for a few minutes.
+- If it lasts for hours, stop and start the instance in the Oracle console: it may land on another host. The site is
+  down for a few minutes.
 
 ## DiskFilling
 
