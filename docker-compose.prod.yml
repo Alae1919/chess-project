@@ -17,7 +17,7 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:15
+    image: postgres:19
     container_name: chess_db
     restart: unless-stopped
     logging: *logging
