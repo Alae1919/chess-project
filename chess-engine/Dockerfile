@@ -1,4 +1,5 @@
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
+# The jar is the same on every processor: build it on the builder's own, never under emulation
+FROM --platform=$BUILDPLATFORM maven:3.9.6-eclipse-temurin-17 AS builder
 WORKDIR /app
 COPY pom.xml .
 # Download dependencies (this layer will be cached unless pom.xml changes)
@@ -9,11 +10,12 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # Stage 2: Create the runtime image
-FROM eclipse-temurin:17-jre-alpine
+# Not -alpine: Temurin publishes no ARM build of it for Java 17, and the server is an ARM machine
+FROM eclipse-temurin:17-jre-noble
 WORKDIR /app
 
 # Not root: a flaw in the app must not hand out the container
-RUN addgroup -S app && adduser -S app -G app
+RUN useradd --system --user-group --no-create-home app
 COPY --from=builder /app/target/*.jar app.jar
 USER app
 

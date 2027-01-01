@@ -71,8 +71,8 @@ independent references: perft node counts for move generation, and positions and
 ## Deploy
 
 The production stack is one Docker Compose file ([`docker-compose.prod.yml`](docker-compose.prod.yml)) with Caddy
-for HTTPS in front. [docs/DEPLOY.md](docs/DEPLOY.md) walks through putting it on a single AWS EC2 server, including
-automatic deploys from GitHub once CI passes, and backups.
+for HTTPS in front. [docs/DEPLOY.md](docs/DEPLOY.md) covers the Oracle Cloud ARM server it runs on, the automatic
+deploys from GitHub once CI passes, and backups.
 
 ```bash
 cp .env.example .env        # set SITE_ADDRESS, POSTGRES_PASSWORD and JWT_SECRET
@@ -87,7 +87,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 | [docs/api.md](docs/api.md) | The REST endpoints and the WebSocket events |
 | [docs/how-the-ai-works.md](docs/how-the-ai-works.md) | The chess engine: board, search, neural network, difficulty levels |
 | [docs/development.md](docs/development.md) | Setting up, running, testing, configuration, and common snags |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploying to AWS |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploying to Oracle Cloud |
 | [training/README.md](training/README.md) | Training the evaluation network |
 
 ## Good to know
